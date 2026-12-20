@@ -1,0 +1,283 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://scripts/campus.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/prop.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="4"]
+
+[sub_resource type="CircleShape2D" id="PlayerShape"]
+radius = 10.0
+
+[sub_resource type="CircleShape2D" id="NPCShape"]
+radius = 13.0
+
+[sub_resource type="StyleBoxFlat" id="HeaderStyle"]
+bg_color = Color(0.1, 0.17, 0.21, 1)
+border_width_bottom = 2
+border_color = Color(0.29, 0.4, 0.42, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="DialogueStyle"]
+bg_color = Color(0.09, 0.15, 0.19, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.74, 0.68, 0.46, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
+[sub_resource type="RectangleShape2D" id="Wall0"]
+size = Vector2(912, 16)
+
+[sub_resource type="RectangleShape2D" id="Wall1"]
+size = Vector2(912, 16)
+
+[sub_resource type="RectangleShape2D" id="Wall2"]
+size = Vector2(14, 506)
+
+[sub_resource type="RectangleShape2D" id="Wall3"]
+size = Vector2(14, 506)
+
+[sub_resource type="RectangleShape2D" id="Wall4"]
+size = Vector2(18, 207)
+
+[sub_resource type="RectangleShape2D" id="Wall5"]
+size = Vector2(18, 203)
+
+[sub_resource type="RectangleShape2D" id="Wall6"]
+size = Vector2(132, 48)
+
+[sub_resource type="RectangleShape2D" id="Wall7"]
+size = Vector2(132, 48)
+
+[sub_resource type="RectangleShape2D" id="Wall8"]
+size = Vector2(132, 48)
+
+[sub_resource type="RectangleShape2D" id="Wall9"]
+size = Vector2(132, 48)
+
+[sub_resource type="RectangleShape2D" id="Wall10"]
+size = Vector2(40, 40)
+
+[sub_resource type="RectangleShape2D" id="Wall11"]
+size = Vector2(40, 40)
+
+[sub_resource type="RectangleShape2D" id="Wall12"]
+size = Vector2(40, 40)
+
+[sub_resource type="RectangleShape2D" id="Wall13"]
+size = Vector2(40, 40)
+
+[node name="Campus" type="Node2D"]
+script = ExtResource("1")
+y_sort_enabled = true
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(216, 440)
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("PlayerShape")
+
+[node name="Sofia" type="StaticBody2D" parent="."]
+position = Vector2(220, 268)
+script = ExtResource("3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Sofia"]
+shape = SubResource("NPCShape")
+
+[node name="Notebook" type="Node2D" parent="."]
+position = Vector2(826, 359)
+script = ExtResource("3")
+kind = "notebook"
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="Obstacle0" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(480.0, 118.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle0"]
+shape = SubResource("Wall0")
+
+[node name="Obstacle1" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(480.0, 608.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle1"]
+shape = SubResource("Wall1")
+
+[node name="Obstacle2" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(31.0, 363.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle2"]
+shape = SubResource("Wall2")
+
+[node name="Obstacle3" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(929.0, 363.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle3"]
+shape = SubResource("Wall3")
+
+[node name="Obstacle4" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(457.0, 213.5)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle4"]
+shape = SubResource("Wall4")
+
+[node name="Obstacle5" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(457.0, 514.5)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle5"]
+shape = SubResource("Wall5")
+
+[node name="Obstacle6" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(621.0, 228.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle6"]
+shape = SubResource("Wall6")
+
+[node name="Obstacle7" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(820.0, 228.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle7"]
+shape = SubResource("Wall7")
+
+[node name="Obstacle8" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(621.0, 492.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle8"]
+shape = SubResource("Wall8")
+
+[node name="Obstacle9" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(820.0, 492.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle9"]
+shape = SubResource("Wall9")
+
+[node name="Obstacle10" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(66.0, 162.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle10"]
+shape = SubResource("Wall10")
+
+[node name="Obstacle11" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(383.0, 162.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle11"]
+shape = SubResource("Wall11")
+
+[node name="Obstacle12" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(66.0, 552.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle12"]
+shape = SubResource("Wall12")
+
+[node name="Obstacle13" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(383.0, 552.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Obstacles/Obstacle13"]
+shape = SubResource("Wall13")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("4")
+
+[node name="Interface" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Top" type="Panel" parent="HUD/Interface"]
+offset_left = 24.0
+offset_top = 12.0
+offset_right = 936.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HeaderStyle")
+
+[node name="GameTitle" type="Label" parent="HUD/Interface/Top"]
+offset_left = 18.0
+offset_top = 13.0
+offset_right = 300.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(0.94, 0.8, 0.48, 1)
+theme_override_font_sizes/font_size = 24
+text = "JUEGO DUOC"
+
+[node name="Controls" type="Label" parent="HUD/Interface/Top"]
+offset_left = 18.0
+offset_top = 49.0
+offset_right = 300.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(0.71, 0.79, 0.8, 1)
+theme_override_font_sizes/font_size = 14
+text = "WASD / Flechas  ·  E interactuar"
+
+[node name="MissionTitle" type="Label" parent="HUD/Interface/Top"]
+offset_left = 350.0
+offset_top = 12.0
+offset_right = 890.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(0.94, 0.8, 0.48, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Objective" type="Label" parent="HUD/Interface/Top"]
+offset_left = 350.0
+offset_top = 38.0
+offset_right = 890.0
+offset_bottom = 72.0
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
+
+[node name="Prompt" type="Label" parent="HUD/Interface"]
+visible = false
+offset_left = 260.0
+offset_top = 568.0
+offset_right = 700.0
+offset_bottom = 599.0
+theme_override_colors/font_color = Color(1, 0.96, 0.83, 1)
+theme_override_colors/font_shadow_color = Color(0.05, 0.1, 0.12, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Dialogue" type="Panel" parent="HUD/Interface"]
+visible = false
+offset_left = 74.0
+offset_top = 449.0
+offset_right = 886.0
+offset_bottom = 613.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("DialogueStyle")
+
+[node name="Speaker" type="Label" parent="HUD/Interface/Dialogue"]
+offset_left = 22.0
+offset_top = 12.0
+offset_right = 790.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.94, 0.8, 0.48, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Body" type="Label" parent="HUD/Interface/Dialogue"]
+offset_left = 22.0
+offset_top = 45.0
+offset_right = 790.0
+offset_bottom = 111.0
+theme_override_font_sizes/font_size = 21
+autowrap_mode = 2
+
+[node name="Progress" type="Label" parent="HUD/Interface/Dialogue"]
+offset_left = 22.0
+offset_top = 122.0
+offset_right = 790.0
+offset_bottom = 150.0
+theme_override_colors/font_color = Color(0.65, 0.78, 0.79, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 2
