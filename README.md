@@ -1,6 +1,14 @@
 # juego_duoc
 
-RPG 2D de ambientación estudiantil desarrollado en Godot 4.
+RPG 2D de ambientación estudiantil desarrollado originalmente en Godot 4.3 Standard.
+
+## Versión del motor y actualización prevista
+
+El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantiene
+esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
+con GDScript y el renderizador Compatibility. La compatibilidad inicial con 4.8
+ya fue verificada mediante pruebas automatizadas; queda pendiente formalizar la
+migración de la configuración del proyecto y realizar una comprobación visual.
 
 ## Prototipo v0.1.0 — El cuaderno perdido
 
