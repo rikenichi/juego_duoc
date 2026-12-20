@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pendrive"
+title = "El respaldo perdido"
+giver_id = &"martin"
+giver_name = "Martín"
+item_id = &"pendrive"
+item_name = "pendrive"
+search_objective = "Busca el pendrive cerca de la mesa del fondo."
+return_objective = "Vuelve con Martín."
+introduction = Array[String](["¡Qué desastre! Tengo que entregar un trabajo de programación.", "Mi última copia está en un pendrive que dejé en la sala de estudio.", "¿Puedes buscarlo cerca de las mesas del fondo?"])
+reminder = Array[String](["Sin ese respaldo tendré que rehacer mi proyecto."])
+pickup = Array[String](["Tiene una etiqueta con el nombre de Martín."])
+delivery = Array[String](["¡Excelente! Mi código sigue a salvo.", "Esta vez voy a subirlo a Git."])
+after_completion = Array[String](["¡Ya hice un respaldo en Git! Gracias."])

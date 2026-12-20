@@ -11,9 +11,15 @@ signal dialogue_closed
 var lines: Array = []
 var index := 0
 
-func update_mission(stage: int, text: String) -> void:
-	mission_title.text = "EXPLORACIÓN" if stage == GameState.Stage.NOT_STARTED else "EL CUADERNO PERDIDO"
-	objective.text = text
+func update_mission() -> void:
+	var id := GameState.tracked_id
+	var stage := GameState.stage_for(id)
+	var definition: MissionDefinition = GameState.definitions.get(id)
+	var active := GameState.active_ids().size()
+	var completed := GameState.completed_count()
+	var title := "EXPLORACIÓN" if definition == null else definition.title.to_upper()
+	mission_title.text = "%s  ·  %d activas / %d hechas" % [title, active, completed]
+	objective.text = GameState.objective(id)
 	objective.modulate = Color("#a8e2a4") if stage == GameState.Stage.COMPLETED else Color.WHITE
 
 func set_prompt(text: String) -> void:

@@ -2,31 +2,87 @@ extends Node
 
 signal mission_changed
 enum Stage { NOT_STARTED, SEARCHING, RETURNING, COMPLETED }
-var stage: Stage = Stage.NOT_STARTED
+var definitions: Dictionary = {}
+var stages: Dictionary = {}
+var tracked_id: StringName = &""
 
-func start_mission() -> void:
-	if stage == Stage.NOT_STARTED:
-		stage = Stage.SEARCHING
-		mission_changed.emit()
+func register_mission(definition: MissionDefinition) -> bool:
+	if definition == null or definition.id == &"" or definition.giver_id == &"" or definition.item_id == &"":
+		push_error("Invalid mission definition")
+		return false
+	if definitions.has(definition.id):
+		if definitions[definition.id] != definition:
+			push_error("Duplicate mission ID: " + str(definition.id))
+			return false
+		return true
+	definitions[definition.id] = definition
+	stages[definition.id] = Stage.NOT_STARTED
+	return true
 
-func collect_notebook() -> void:
-	if stage == Stage.SEARCHING:
-		stage = Stage.RETURNING
-		mission_changed.emit()
+func stage_for(id: StringName) -> Stage:
+	return stages.get(id, Stage.NOT_STARTED)
 
-func deliver_notebook() -> void:
-	if stage == Stage.RETURNING:
-		stage = Stage.COMPLETED
-		mission_changed.emit()
+func start_mission(id: StringName, giver_id: StringName) -> bool:
+	if not definitions.has(id) or stage_for(id) != Stage.NOT_STARTED:
+		return false
+	if definitions[id].giver_id != giver_id:
+		return false
+	return _transition(id, Stage.SEARCHING)
 
-func reset() -> void:
-	stage = Stage.NOT_STARTED
+func collect_item(id: StringName, item_id: StringName) -> bool:
+	if not definitions.has(id) or stage_for(id) != Stage.SEARCHING:
+		return false
+	if definitions[id].item_id != item_id:
+		return false
+	return _transition(id, Stage.RETURNING)
+
+func deliver_item(id: StringName, giver_id: StringName) -> bool:
+	if not definitions.has(id) or stage_for(id) != Stage.RETURNING:
+		return false
+	if definitions[id].giver_id != giver_id:
+		return false
+	return _transition(id, Stage.COMPLETED)
+
+func _transition(id: StringName, stage: Stage) -> bool:
+	stages[id] = stage
+	tracked_id = id
+	mission_changed.emit()
+	return true
+
+func active_ids() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for id in stages:
+		if stage_for(id) == Stage.SEARCHING or stage_for(id) == Stage.RETURNING:
+			result.append(id)
+	return result
+
+func completed_count() -> int:
+	var count := 0
+	for id in stages:
+		if stage_for(id) == Stage.COMPLETED:
+			count += 1
+	return count
+
+func cycle_tracking() -> void:
+	var active := active_ids()
+	if active.is_empty():
+		return
+	var index := active.find(tracked_id)
+	tracked_id = active[(index + 1) % active.size()]
 	mission_changed.emit()
 
-func objective() -> String:
-	match stage:
-		Stage.NOT_STARTED: return "Habla con Sofía en el patio."
-		Stage.SEARCHING: return "Encuentra el cuaderno en la sala de estudio."
-		Stage.RETURNING: return "Vuelve con Sofía."
+func objective(id: StringName) -> String:
+	if not definitions.has(id):
+		return "Habla con estudiantes marcados con !."
+	var definition: MissionDefinition = definitions[id]
+	match stage_for(id):
+		Stage.SEARCHING: return definition.search_objective
+		Stage.RETURNING: return definition.return_objective
 		Stage.COMPLETED: return "Misión completada."
-	return ""
+	return "Habla con " + definition.giver_name + "."
+
+func reset() -> void:
+	for id in stages:
+		stages[id] = Stage.NOT_STARTED
+	tracked_id = &""
+	mission_changed.emit()

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cuaderno"
+title = "El cuaderno perdido"
+giver_id = &"sofia"
+giver_name = "Sofía"
+item_id = &"cuaderno"
+item_name = "cuaderno"
+search_objective = "Encuentra el cuaderno en la sala de estudio."
+return_objective = "Vuelve con Sofía."
+introduction = Array[String](["¡Hola! ¿Tienes un momento?", "Dejé mi cuaderno en la sala de estudio. ¿Podrías buscarlo?", "Está cerca de los escritorios. ¡Muchas gracias!"])
+reminder = Array[String](["La sala de estudio queda a la derecha del patio.", "Creo que dejé el cuaderno junto a las mesas."])
+pickup = Array[String](["Este debe ser el cuaderno de Sofía.", "Será mejor devolvérselo."])
+delivery = Array[String](["¡Mi cuaderno! Justo lo que necesitaba.", "Gracias por ayudarme. ¡Nos vemos en clases!"])
+after_completion = Array[String](["¡Gracias de nuevo! Ahora sí puedo estudiar."])

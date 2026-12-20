@@ -1,0 +1,51 @@
+class_name CampusNPC
+extends StaticBody2D
+
+@export var npc_id: StringName
+@export var display_name: String = "Estudiante"
+@export var mission: MissionDefinition
+@export var shirt_color: Color = Color("#5e999c")
+@export var hair_color: Color = Color("#473735")
+
+func interaction_text() -> String:
+	return "E  ·  Hablar con " + display_name
+
+func interact() -> Array[String]:
+	if mission == null:
+		return ["¡Hola! Nos vemos en clases."]
+	match GameState.stage_for(mission.id):
+		GameState.Stage.NOT_STARTED:
+			if GameState.start_mission(mission.id, npc_id):
+				return mission.introduction
+		GameState.Stage.SEARCHING:
+			return mission.reminder
+		GameState.Stage.RETURNING:
+			if GameState.deliver_item(mission.id, npc_id):
+				return mission.delivery
+		GameState.Stage.COMPLETED:
+			return mission.after_completion
+	return ["Nos vemos."]
+
+func _ready() -> void:
+	if mission != null:
+		GameState.register_mission(mission)
+	GameState.mission_changed.connect(queue_redraw)
+
+func _draw() -> void:
+	draw_circle(Vector2(0, 4), 13, Color("#17283188"))
+	draw_rect(Rect2(-8, 0, 7, 10), Color("#354459"))
+	draw_rect(Rect2(1, 0, 7, 10), Color("#354459"))
+	draw_rect(Rect2(-10, -13, 20, 17), shirt_color)
+	draw_rect(Rect2(-10, -28, 20, 17), hair_color)
+	draw_rect(Rect2(-6, -24, 12, 13), Color("#dbac91"))
+	draw_rect(Rect2(-4, -20, 2, 3), Color("#26333b"))
+	draw_rect(Rect2(3, -20, 2, 3), Color("#26333b"))
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	draw_string(font, Vector2(-width / 2, -38), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#243c42"))
+	if mission == null:
+		return
+	var stage := GameState.stage_for(mission.id)
+	if stage == GameState.Stage.NOT_STARTED or stage == GameState.Stage.RETURNING:
+		draw_circle(Vector2(0, -54), 9, Color("#e0a947") if stage == GameState.Stage.NOT_STARTED else Color("#a8e2a4"))
+		draw_string(font, Vector2(-2, -50), "!" if stage == GameState.Stage.NOT_STARTED else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#1e3039"))

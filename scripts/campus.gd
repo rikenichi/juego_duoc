@@ -3,10 +3,8 @@ extends Node2D
 const INTERACTION_RANGE := 53.0
 
 @onready var player = $Player
-@onready var npc = $Sofia
-@onready var notebook = $Notebook
 @onready var hud = $HUD
-var nearby := ""
+var nearby: Node2D
 
 func _ready() -> void:
 	_register_inputs()
@@ -18,7 +16,8 @@ func _register_inputs() -> void:
 	var bindings := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
-		"interact": [KEY_E], "advance_dialogue": [KEY_SPACE, KEY_ENTER]
+		"interact": [KEY_E], "advance_dialogue": [KEY_SPACE, KEY_ENTER],
+		"cycle_mission": [KEY_TAB]
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -29,14 +28,21 @@ func _register_inputs() -> void:
 			if not InputMap.action_has_event(action, event):
 				InputMap.action_add_event(action, event)
 
+func _closest_interactable() -> Node2D:
+	var closest: Node2D = null
+	var best := INTERACTION_RANGE
+	for candidate in get_tree().get_nodes_in_group("interactables"):
+		if not is_ancestor_of(candidate) or not candidate.is_visible_in_tree():
+			continue
+		var distance: float = player.global_position.distance_to(candidate.global_position)
+		if distance <= best:
+			closest = candidate
+			best = distance
+	return closest
+
 func _process(_delta: float) -> void:
-	nearby = ""
-	if player.global_position.distance_to(npc.global_position) <= INTERACTION_RANGE:
-		nearby = "npc"
-	elif notebook.visible and player.global_position.distance_to(notebook.global_position) <= INTERACTION_RANGE:
-		nearby = "notebook"
-	hud.set_prompt("E  ·  Hablar con Sofía" if nearby == "npc" else ("E  ·  Recoger cuaderno" if nearby == "notebook" else ""))
-	queue_redraw()
+	nearby = _closest_interactable()
+	hud.set_prompt(nearby.interaction_text() if nearby != null else "")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or event.is_action_pressed("advance_dialogue"):
@@ -49,27 +55,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") and hud.is_dialogue_open():
 		hud.close_dialogue()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("cycle_mission") and not hud.is_dialogue_open():
+		GameState.cycle_tracking()
+		get_viewport().set_input_as_handled()
 
 func interact() -> void:
 	if hud.is_dialogue_open():
 		return
-	if nearby == "npc":
-		match GameState.stage:
-			GameState.Stage.NOT_STARTED:
-				GameState.start_mission()
-				_say("Sofía", ["¡Hola! ¿Tienes un momento?", "Dejé mi cuaderno en la sala de estudio. ¿Podrías buscarlo?", "Está cerca de los escritorios. ¡Muchas gracias!"])
-			GameState.Stage.SEARCHING:
-				_say("Sofía", ["La sala de estudio queda a la derecha del patio.", "Creo que dejé el cuaderno junto a las mesas."])
-			GameState.Stage.RETURNING:
-				GameState.deliver_notebook()
-				_say("Sofía", ["¡Mi cuaderno! Justo lo que necesitaba.", "Gracias por ayudarme. ¡Nos vemos en clases!"])
-			GameState.Stage.COMPLETED:
-				_say("Sofía", ["¡Gracias de nuevo! Ahora sí puedo estudiar."])
-	elif nearby == "notebook" and GameState.stage == GameState.Stage.SEARCHING:
-		GameState.collect_notebook()
-		_say("Tú", ["Este debe ser el cuaderno de Sofía.", "Será mejor devolvérselo."])
-
-func _say(speaker: String, lines: Array) -> void:
+	nearby = _closest_interactable()
+	if nearby == null:
+		return
+	var lines: Array[String] = nearby.interact()
+	if lines.is_empty():
+		return
+	var speaker: String = nearby.display_name if nearby is CampusNPC else "Tú"
 	player.movement_locked = true
 	hud.show_dialogue(speaker, lines)
 
@@ -77,8 +76,7 @@ func _on_dialogue_closed() -> void:
 	player.movement_locked = false
 
 func _refresh_mission() -> void:
-	notebook.visible = GameState.stage == GameState.Stage.SEARCHING
-	hud.update_mission(GameState.stage, GameState.objective())
+	hud.update_mission()
 
 func _draw() -> void:
 	# Architectural backdrop and original placeholder art.
@@ -116,7 +114,3 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(143, 148), "PATIO CENTRAL", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#364e47"))
 	draw_string(font, Vector2(602, 155), "SALA DE ESTUDIO", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#6c5d49"))
-	draw_string(font, npc.position + Vector2(-19, -44), "Sofía", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#243c42"))
-	if GameState.stage == GameState.Stage.NOT_STARTED or GameState.stage == GameState.Stage.RETURNING:
-		draw_circle(npc.position + Vector2(0, -57), 9, Color("#e0a947"))
-		draw_string(font, npc.position + Vector2(-2, -53), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#1e3039"))

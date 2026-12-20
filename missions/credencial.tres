@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"credencial"
+title = "Una identidad extraviada"
+giver_id = &"valentina"
+giver_name = "Valentina"
+item_id = &"credencial"
+item_name = "credencial"
+search_objective = "Busca la credencial en el sector sur del patio."
+return_objective = "Vuelve con Valentina."
+introduction = Array[String](["Hola, ¿has visto una credencial de estudiante?", "Creo que se me cayó en el patio, hacia el sur."])
+reminder = Array[String](["Revisa cerca del camino del patio."])
+pickup = Array[String](["Aquí está la credencial de Valentina."])
+delivery = Array[String](["¡La encontraste! Ahora puedo entrar al laboratorio.", "Te debo una."])
+after_completion = Array[String](["Ya tengo mi credencial. ¡Gracias!"])
