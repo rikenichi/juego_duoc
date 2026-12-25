@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/campus.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2"]
@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://missions/pendrive.tres" id="7"]
 [ext_resource type="Resource" path="res://missions/credencial.tres" id="8"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/inventory.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/supply.tscn" id="10"]
 
 [sub_resource type="CircleShape2D" id="PlayerShape"]
 radius = 10.0
@@ -125,6 +127,19 @@ mission = ExtResource("8")
 item_id = &"credencial"
 appearance = "card"
 
+[node name="PencilA" parent="." instance=ExtResource("10")]
+position = Vector2(300, 205)
+
+[node name="PencilB" parent="." instance=ExtResource("10")]
+position = Vector2(535, 375)
+
+[node name="Snack" parent="." instance=ExtResource("10")]
+position = Vector2(330, 470)
+item_id = &"snack"
+item_name = "Colación"
+description = "Una colación empaquetada. Su efecto se incorporará en otra versión."
+appearance = "snack"
+
 [node name="Obstacles" type="Node2D" parent="."]
 
 [node name="Obstacle0" type="StaticBody2D" parent="Obstacles"]
@@ -241,11 +256,11 @@ text = "JUEGO DUOC"
 [node name="Controls" type="Label" parent="HUD/Interface/Top"]
 offset_left = 18.0
 offset_top = 49.0
-offset_right = 300.0
+offset_right = 330.0
 offset_bottom = 74.0
 theme_override_colors/font_color = Color(0.71, 0.79, 0.8, 1)
 theme_override_font_sizes/font_size = 14
-text = "WASD · E interactuar · TAB misión"
+text = "WASD · E usar · TAB misión · I mochila"
 
 [node name="MissionTitle" type="Label" parent="HUD/Interface/Top"]
 offset_left = 350.0
@@ -309,3 +324,5 @@ offset_bottom = 150.0
 theme_override_colors/font_color = Color(0.65, 0.78, 0.79, 1)
 theme_override_font_sizes/font_size = 15
 horizontal_alignment = 2
+
+[node name="Inventory" parent="HUD/Interface" instance=ExtResource("9")]

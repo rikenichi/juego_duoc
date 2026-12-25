@@ -17,7 +17,7 @@ func _register_inputs() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"interact": [KEY_E], "advance_dialogue": [KEY_SPACE, KEY_ENTER],
-		"cycle_mission": [KEY_TAB]
+		"cycle_mission": [KEY_TAB], "inventory": [KEY_I]
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -44,6 +44,34 @@ func _process(_delta: float) -> void:
 	nearby = _closest_interactable()
 	hud.set_prompt(nearby.interaction_text() if nearby != null else "")
 
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("inventory"):
+		if not hud.is_dialogue_open():
+			_set_inventory_open(not hud.inventory_panel.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if not hud.inventory_panel.visible:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_set_inventory_open(false)
+	elif event.is_action_pressed("ui_left"):
+		hud.inventory_panel.navigate(-1)
+	elif event.is_action_pressed("ui_right"):
+		hud.inventory_panel.navigate(1)
+	elif event.is_action_pressed("ui_up"):
+		hud.inventory_panel.navigate(-4)
+	elif event.is_action_pressed("ui_down"):
+		hud.inventory_panel.navigate(4)
+	elif event is not InputEventKey and event is not InputEventAction:
+		return # Let mouse clicks reach inventory controls.
+	get_viewport().set_input_as_handled()
+
+func _set_inventory_open(open: bool) -> void:
+	hud.inventory_panel.visible = open
+	player.movement_locked = open or hud.is_dialogue_open()
+	if open:
+		hud.inventory_panel.refresh()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or event.is_action_pressed("advance_dialogue"):
 		if hud.is_dialogue_open():
@@ -60,7 +88,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func interact() -> void:
-	if hud.is_dialogue_open():
+	if hud.is_dialogue_open() or hud.inventory_panel.visible:
 		return
 	nearby = _closest_interactable()
 	if nearby == null:

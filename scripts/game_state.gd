@@ -1,6 +1,9 @@
 extends Node
 
 signal mission_changed
+signal inventory_changed
+signal session_reset
+var inventory := InventoryModel.new()
 enum Stage { NOT_STARTED, SEARCHING, RETURNING, COMPLETED }
 var definitions: Dictionary = {}
 var stages: Dictionary = {}
@@ -29,19 +32,28 @@ func start_mission(id: StringName, giver_id: StringName) -> bool:
 		return false
 	return _transition(id, Stage.SEARCHING)
 
-func collect_item(id: StringName, item_id: StringName) -> bool:
+func collect_item(id: StringName, item_id: StringName, icon: String = "notebook") -> bool:
 	if not definitions.has(id) or stage_for(id) != Stage.SEARCHING:
 		return false
 	if definitions[id].item_id != item_id:
 		return false
-	return _transition(id, Stage.RETURNING)
+	var definition: MissionDefinition = definitions[id]
+	if not inventory.add_quest(id, item_id, definition.item_name.capitalize(), "Devuelve este objeto a " + definition.giver_name + ".", icon):
+		return false
+	_transition(id, Stage.RETURNING)
+	inventory_changed.emit()
+	return true
 
 func deliver_item(id: StringName, giver_id: StringName) -> bool:
 	if not definitions.has(id) or stage_for(id) != Stage.RETURNING:
 		return false
 	if definitions[id].giver_id != giver_id:
 		return false
-	return _transition(id, Stage.COMPLETED)
+	if not inventory.take_quest(id, definitions[id].item_id):
+		return false
+	_transition(id, Stage.COMPLETED)
+	inventory_changed.emit()
+	return true
 
 func _transition(id: StringName, stage: Stage) -> bool:
 	stages[id] = stage
@@ -81,8 +93,23 @@ func objective(id: StringName) -> String:
 		Stage.COMPLETED: return "Misión completada."
 	return "Habla con " + definition.giver_name + "."
 
+func add_supply(id: StringName, title: String, description: String, icon: String, amount: int = 1) -> bool:
+	if not inventory.add_normal(id, title, description, icon, amount):
+		return false
+	inventory_changed.emit()
+	return true
+
+func discard_supply(index: int) -> bool:
+	if not inventory.discard_normal(index):
+		return false
+	inventory_changed.emit()
+	return true
+
 func reset() -> void:
 	for id in stages:
 		stages[id] = Stage.NOT_STARTED
 	tracked_id = &""
+	inventory.clear()
 	mission_changed.emit()
+	inventory_changed.emit()
+	session_reset.emit()

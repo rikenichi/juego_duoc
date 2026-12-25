@@ -18,8 +18,11 @@ func interaction_text() -> String:
 	return "E  ·  Recoger " + mission.item_name if mission != null else ""
 
 func interact() -> Array[String]:
-	if mission != null and visible and GameState.collect_item(mission.id, item_id):
-		return mission.pickup
+	if mission != null and visible:
+		if GameState.collect_item(mission.id, item_id, appearance):
+			return mission.pickup
+		if GameState.inventory.occupied() == InventoryModel.CAPACITY:
+			return ["Mi inventario está lleno. Necesito liberar un espacio."]
 	return []
 
 func _draw() -> void:

@@ -8,9 +8,20 @@ El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantie
 esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
 con GDScript y el renderizador Compatibility. Las pruebas automatizadas se ejecutan
 con 4.8; la migración formal de la configuración todavía está pendiente.
-El usuario verificó visualmente el prototipo v0.1.0; v0.2.0 requiere una nueva prueba visual.
+El usuario verificó visualmente los prototipos v0.1.0 y v0.2.0 (dos misiones completadas); v0.3.0 requiere una nueva prueba visual.
 
-## Prototipo v0.2.0 — NPC y misiones reutilizables
+## Prototipo v0.3.0 — Inventario
+
+- Abre la mochila con **I**. Tiene 12 espacios, navegación con flechas/clic y detalles de objetos.
+- Los objetos de misión aparecen en el inventario al recogerlos y desaparecen al entregarlos.
+  No se pueden descartar; si no hay espacio, el objeto permanece en el mapa y la misión no avanza.
+- Los objetos comunes se acumulan hasta 9 por espacio. Hay dos lápices y una colación en el mapa
+  para probar el sistema. El botón **Descartar 1** elimina una unidad del objeto común seleccionado
+  (no la deja en el suelo); la colación aún no tiene efecto consumible.
+- Mientras la mochila está abierta, el personaje no se mueve ni interactúa con el mapa.
+  Se cierra con I o Esc; no interrumpe diálogos activos.
+
+### NPC y misiones reutilizables
 
 El juego contiene tres misiones independientes de búsqueda y entrega:
 
@@ -37,7 +48,9 @@ bloquean el movimiento. Los dibujos son originales y provisionales.
 | WASD / flechas | Moverse |
 | E | Interactuar / avanzar diálogo |
 | Espacio / Enter | Avanzar diálogo |
-| Esc | Cerrar diálogo |
+| Esc | Cerrar diálogo o inventario |
+| I | Abrir/cerrar inventario |
+| Flechas / clic (inventario abierto) | Seleccionar espacio |
 | Tab | Cambiar misión activa rastreada |
 
 ### Crear otra misión sin modificar el código
@@ -71,6 +84,9 @@ la misma misión dos veces.
 - `scripts/player.gd`: movimiento y animación básica.
 - `scripts/campus.gd`: búsqueda del interactuable más cercano y escenario.
 - `scripts/hud.gd`: diálogos e indicador de objetivos.
+- `scripts/inventory_model.gd`: 12 espacios, pilas, protección y transacciones.
+- `scenes/inventory.tscn`, `scripts/inventory_panel.gd` y `scripts/inventory_slot.gd`: interfaz de mochila.
+- `scenes/supply.tscn` y `scripts/supply.gd`: objetos comunes reutilizables.
 - `tests/`: pruebas automatizadas de integración.
 
 ### Verificación
@@ -82,11 +98,11 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . res://tests/smoke_test.tscn
 ```
 
-Resultado esperado: `RESULT: 44/44 passed`. En Windows, sustituye `godot` por la ruta
+Resultado esperado: `RESULT: 72/72 passed`. En Windows, sustituye `godot` por la ruta
 al ejecutable de Godot (preferiblemente la variante console).
 
 ### Pendiente
 
-Inventario general, tipos de misión adicionales, decisiones, arte definitivo, sonido,
-transiciones entre escenarios y guardado/carga de partidas. El avance de las misiones
-se conserva solo durante la sesión actual.
+Equipamiento, uso de consumibles, economía y recompensas, tipos de misión adicionales, decisiones, arte definitivo, sonido,
+transiciones entre escenarios y guardado/carga de partidas. El avance de las misiones y el inventario
+se conservan solo durante la sesión actual.
