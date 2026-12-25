@@ -17,3 +17,6 @@ reminder = Array[String](["Sin ese respaldo tendré que rehacer mi proyecto."])
 pickup = Array[String](["Tiene una etiqueta con el nombre de Martín."])
 delivery = Array[String](["¡Excelente! Mi código sigue a salvo.", "Esta vez voy a subirlo a Git."])
 after_completion = Array[String](["¡Ya hice un respaldo en Git! Gracias."])
+summary = "Martín perdió el respaldo de su trabajo de programación."
+reward_xp = 40
+reward_credits = 15

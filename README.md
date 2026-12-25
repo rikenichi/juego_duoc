@@ -8,9 +8,26 @@ El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantie
 esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
 con GDScript y el renderizador Compatibility. Las pruebas automatizadas se ejecutan
 con 4.8; la migración formal de la configuración todavía está pendiente.
-El usuario verificó visualmente los prototipos v0.1.0 y v0.2.0 (dos misiones completadas); v0.3.0 requiere una nueva prueba visual.
+El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) y el inventario de v0.3.0. v0.4.0 requiere una nueva prueba visual.
 
-## Prototipo v0.3.0 — Inventario
+## Prototipo v0.4.0 — Diario de misiones y recompensas
+
+- Presiona **J** para consultar las misiones aceptadas, activas y completadas.
+- Selecciona una misión con las flechas arriba/abajo o el ratón para ver el NPC,
+  su descripción, el objetivo actual y la recompensa prevista o recibida.
+- Enter o **Seguir misión** cambia el objetivo rastreado para las misiones activas.
+- La recompensa se otorga automáticamente una sola vez al devolver el objeto
+  correcto. Los puntos de experiencia (XP) y los créditos ficticios del campus
+  se acumulan y se muestran en el diario. No ocupan espacio de inventario.
+- Las recompensas están configuradas en los recursos de misión:
+  25 XP / 10 créditos (Sofía), 40 XP / 15 créditos (Martín),
+  30 XP / 12 créditos (Valentina). Total: 95 XP y 37 créditos.
+- Son valores provisionales de diseño. Todavía no hay niveles ni compras,
+  y el progreso se conserva solo durante la sesión.
+- J o Esc cierra el diario. El movimiento y las interacciones con el mapa se
+  bloquean mientras está abierto; no se superpone con el inventario ni diálogos.
+
+### Inventario (v0.3.0)
 
 - Abre la mochila con **I**. Tiene 12 espacios, navegación con flechas/clic y detalles de objetos.
 - Los objetos de misión aparecen en el inventario al recogerlos y desaparecen al entregarlos.
@@ -48,7 +65,10 @@ bloquean el movimiento. Los dibujos son originales y provisionales.
 | WASD / flechas | Moverse |
 | E | Interactuar / avanzar diálogo |
 | Espacio / Enter | Avanzar diálogo |
-| Esc | Cerrar diálogo o inventario |
+| Esc | Cerrar diálogo, inventario o diario |
+| J | Abrir/cerrar diario |
+| Flechas arriba/abajo o clic (diario abierto) | Seleccionar misión |
+| Enter (diario abierto) | Seguir misión activa seleccionada |
 | I | Abrir/cerrar inventario |
 | Flechas / clic (inventario abierto) | Seleccionar espacio |
 | Tab | Cambiar misión activa rastreada |
@@ -59,7 +79,7 @@ La plantilla actual permite misiones de un objeto y un NPC que pide y recibe el 
 
 1. Duplica un archivo `.tres` de `missions/` (por ejemplo, `cuaderno.tres`).
 2. Abre el recurso en el Inspector. Asigna un ID único, título, IDs del NPC y del
-   objeto, nombres, objetivos y diálogos para cada estado. No dejes vacíos los
+   objeto, nombres, objetivos, resumen, recompensas (XP y créditos) y diálogos para cada estado. No dejes vacíos los
    diálogos de introducción, recordatorio, recogida o entrega.
 3. Instancia `scenes/npc.tscn` dentro de `scenes/campus.tscn`. Coloca el NPC en una
    zona libre, asigna su ID y nombre correspondientes y arrastra el nuevo recurso
@@ -79,7 +99,7 @@ la misma misión dos veces.
 - `scenes/npc.tscn` y `scenes/quest_item.tscn`: escenas reutilizables.
 - `missions/*.tres`: datos editables de cada misión.
 - `scripts/mission_definition.gd`: esquema de los datos de misión.
-- `scripts/game_state.gd`: registro, estado por ID, transiciones y seguimiento.
+- `scripts/game_state.gd`: registro, estado por ID, transiciones, seguimiento y recompensas.
 - `scripts/npc.gd` y `scripts/quest_item.gd`: interacciones de NPC y objetos.
 - `scripts/player.gd`: movimiento y animación básica.
 - `scripts/campus.gd`: búsqueda del interactuable más cercano y escenario.
@@ -87,6 +107,7 @@ la misma misión dos veces.
 - `scripts/inventory_model.gd`: 12 espacios, pilas, protección y transacciones.
 - `scenes/inventory.tscn`, `scripts/inventory_panel.gd` y `scripts/inventory_slot.gd`: interfaz de mochila.
 - `scenes/supply.tscn` y `scripts/supply.gd`: objetos comunes reutilizables.
+- `scenes/journal.tscn` y `scripts/journal_panel.gd`: diario, detalles y selección de misión activa.
 - `tests/`: pruebas automatizadas de integración.
 
 ### Verificación
@@ -98,11 +119,11 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . res://tests/smoke_test.tscn
 ```
 
-Resultado esperado: `RESULT: 72/72 passed`. En Windows, sustituye `godot` por la ruta
+Resultado esperado: `RESULT: 101/101 passed`. En Windows, sustituye `godot` por la ruta
 al ejecutable de Godot (preferiblemente la variante console).
 
 ### Pendiente
 
-Equipamiento, uso de consumibles, economía y recompensas, tipos de misión adicionales, decisiones, arte definitivo, sonido,
-transiciones entre escenarios y guardado/carga de partidas. El avance de las misiones y el inventario
+Equipamiento, uso de consumibles, economía (tiendas y compras), progresión de nivel por XP, tipos de misión adicionales, decisiones, arte definitivo, sonido,
+transiciones entre escenarios y guardado/carga de partidas. El avance de las misiones, el inventario, la experiencia y los créditos
 se conservan solo durante la sesión actual.

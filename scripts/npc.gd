@@ -21,7 +21,9 @@ func interact() -> Array[String]:
 			return mission.reminder
 		GameState.Stage.RETURNING:
 			if GameState.deliver_item(mission.id, npc_id):
-				return mission.delivery
+				var lines: Array[String] = mission.delivery.duplicate()
+				lines.append("Recompensa recibida: " + GameState.reward_text(mission.id))
+				return lines
 		GameState.Stage.COMPLETED:
 			return mission.after_completion
 	return ["Nos vemos."]

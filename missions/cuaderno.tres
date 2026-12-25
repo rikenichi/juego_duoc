@@ -17,3 +17,6 @@ reminder = Array[String](["La sala de estudio queda a la derecha del patio.", "C
 pickup = Array[String](["Este debe ser el cuaderno de Sofía.", "Será mejor devolvérselo."])
 delivery = Array[String](["¡Mi cuaderno! Justo lo que necesitaba.", "Gracias por ayudarme. ¡Nos vemos en clases!"])
 after_completion = Array[String](["¡Gracias de nuevo! Ahora sí puedo estudiar."])
+summary = "Sofía necesita recuperar su cuaderno para estudiar."
+reward_xp = 25
+reward_credits = 10

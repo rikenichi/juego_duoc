@@ -17,7 +17,7 @@ func _register_inputs() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"interact": [KEY_E], "advance_dialogue": [KEY_SPACE, KEY_ENTER],
-		"cycle_mission": [KEY_TAB], "inventory": [KEY_I]
+		"cycle_mission": [KEY_TAB], "inventory": [KEY_I], "journal": [KEY_J]
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -46,8 +46,26 @@ func _process(_delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("inventory"):
-		if not hud.is_dialogue_open():
+		if not hud.is_dialogue_open() and not hud.journal_panel.visible:
 			_set_inventory_open(not hud.inventory_panel.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("journal"):
+		if not hud.is_dialogue_open() and not hud.inventory_panel.visible:
+			_set_journal_open(not hud.journal_panel.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if hud.journal_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_set_journal_open(false)
+		elif event.is_action_pressed("ui_up"):
+			hud.journal_panel.navigate(-1)
+		elif event.is_action_pressed("ui_down"):
+			hud.journal_panel.navigate(1)
+		elif event.is_action_pressed("ui_accept"):
+			hud.journal_panel.track_selected()
+		elif event is not InputEventKey and event is not InputEventAction:
+			return
 		get_viewport().set_input_as_handled()
 		return
 	if not hud.inventory_panel.visible:
@@ -72,6 +90,12 @@ func _set_inventory_open(open: bool) -> void:
 	if open:
 		hud.inventory_panel.refresh()
 
+func _set_journal_open(open: bool) -> void:
+	hud.journal_panel.visible = open
+	player.movement_locked = open or hud.is_dialogue_open()
+	if open:
+		hud.journal_panel.refresh()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or event.is_action_pressed("advance_dialogue"):
 		if hud.is_dialogue_open():
@@ -88,7 +112,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func interact() -> void:
-	if hud.is_dialogue_open() or hud.inventory_panel.visible:
+	if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible:
 		return
 	nearby = _closest_interactable()
 	if nearby == null:

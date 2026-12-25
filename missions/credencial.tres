@@ -17,3 +17,6 @@ reminder = Array[String](["Revisa cerca del camino del patio."])
 pickup = Array[String](["Aquí está la credencial de Valentina."])
 delivery = Array[String](["¡La encontraste! Ahora puedo entrar al laboratorio.", "Te debo una."])
 after_completion = Array[String](["Ya tengo mi credencial. ¡Gracias!"])
+summary = "Valentina necesita su credencial para entrar al laboratorio."
+reward_xp = 30
+reward_credits = 12

@@ -4,6 +4,8 @@ signal mission_changed
 signal inventory_changed
 signal session_reset
 var inventory := InventoryModel.new()
+var experience: int = 0
+var credits: int = 0
 enum Stage { NOT_STARTED, SEARCHING, RETURNING, COMPLETED }
 var definitions: Dictionary = {}
 var stages: Dictionary = {}
@@ -49,8 +51,12 @@ func deliver_item(id: StringName, giver_id: StringName) -> bool:
 		return false
 	if definitions[id].giver_id != giver_id:
 		return false
-	if not inventory.take_quest(id, definitions[id].item_id):
+	var definition: MissionDefinition = definitions[id]
+	if not inventory.take_quest(id, definition.item_id):
 		return false
+	# Grant exactly once, before notifying observers of the completed state.
+	experience += maxi(0, definition.reward_xp)
+	credits += maxi(0, definition.reward_credits)
 	_transition(id, Stage.COMPLETED)
 	inventory_changed.emit()
 	return true
@@ -67,6 +73,26 @@ func active_ids() -> Array[StringName]:
 		if stage_for(id) == Stage.SEARCHING or stage_for(id) == Stage.RETURNING:
 			result.append(id)
 	return result
+
+func completed_ids() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for id in stages:
+		if stage_for(id) == Stage.COMPLETED:
+			result.append(id)
+	return result
+
+func track_mission(id: StringName) -> bool:
+	if not active_ids().has(id):
+		return false
+	tracked_id = id
+	mission_changed.emit()
+	return true
+
+func reward_text(id: StringName) -> String:
+	if not definitions.has(id):
+		return ""
+	var definition: MissionDefinition = definitions[id]
+	return "+%d XP  ·  +%d créditos" % [maxi(0, definition.reward_xp), maxi(0, definition.reward_credits)]
 
 func completed_count() -> int:
 	var count := 0
@@ -110,6 +136,8 @@ func reset() -> void:
 		stages[id] = Stage.NOT_STARTED
 	tracked_id = &""
 	inventory.clear()
+	experience = 0
+	credits = 0
 	mission_changed.emit()
 	inventory_changed.emit()
 	session_reset.emit()

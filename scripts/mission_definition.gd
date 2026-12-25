@@ -13,3 +13,6 @@ extends Resource
 @export var pickup: Array[String] = []
 @export var delivery: Array[String] = []
 @export var after_completion: Array[String] = []
+@export_multiline var summary: String = ""
+@export_range(0, 10000) var reward_xp: int = 0
+@export_range(0, 10000) var reward_credits: int = 0
