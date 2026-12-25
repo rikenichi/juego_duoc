@@ -225,7 +225,7 @@ func _ready() -> void:
 	check(GameState.stage_for(&"cuaderno") == GameState.Stage.RETURNING and GameState.stage_for(&"credencial") == GameState.Stage.RETURNING, "Other quests remain incomplete")
 	await close_dialogue(hud)
 	await press("journal")
-	check(journal.mission_ids.size() == 3 and journal.count.text.contains("1 completadas"), "Completed quest remains in journal")
+	check(journal.mission_ids.size() == 3 and journal.count.text.contains("1 completada"), "Completed quest remains in journal")
 	journal.select_index(journal.mission_ids.find(&"pendrive"))
 	check(journal.status.text == "COMPLETADA" and journal.rewards.text.contains("recibida") and journal.track.disabled, "Completed journal details show received reward")
 	await press("ui_accept")

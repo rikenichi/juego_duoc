@@ -25,7 +25,7 @@ func refresh() -> void:
 	var active := GameState.active_ids()
 	var completed := GameState.completed_ids()
 	totals.text = "%d XP  ·  %d créditos" % [GameState.experience, GameState.credits]
-	count.text = "%d activas  /  %d completadas" % [active.size(), completed.size()]
+	count.text = "%d %s  /  %d %s" % [active.size(), "activa" if active.size() == 1 else "activas", completed.size(), "completada" if completed.size() == 1 else "completadas"]
 	mission_ids.clear()
 	mission_ids.append_array(active)
 	mission_ids.append_array(completed)

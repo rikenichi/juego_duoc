@@ -12,6 +12,21 @@ signal dialogue_closed
 @onready var progress: Label = $Interface/Dialogue/Progress
 var lines: Array = []
 var index := 0
+@onready var save_notice: Label = $Interface/SaveNotice
+var notice_seconds := 0.0
+
+func show_save_notice(message: String, success: bool) -> void:
+	save_notice.text = message
+	save_notice.modulate = Color.WHITE
+	save_notice.add_theme_color_override("font_color", Color("#a8e2a4") if success else Color("#f1ba89"))
+	save_notice.show()
+	notice_seconds = 3.5
+
+func _process(delta: float) -> void:
+	if notice_seconds > 0:
+		notice_seconds -= delta
+		if notice_seconds <= 0:
+			save_notice.hide()
 
 func update_mission() -> void:
 	var id := GameState.tracked_id
@@ -20,7 +35,7 @@ func update_mission() -> void:
 	var active := GameState.active_ids().size()
 	var completed := GameState.completed_count()
 	var title := "EXPLORACIÓN" if definition == null else definition.title.to_upper()
-	mission_title.text = "%s  ·  %d activas / %d hechas" % [title, active, completed]
+	mission_title.text = "%s  ·  %d %s / %d %s" % [title, active, "activa" if active == 1 else "activas", completed, "hecha" if completed == 1 else "hechas"]
 	objective.text = GameState.objective(id)
 	objective.modulate = Color("#a8e2a4") if stage == GameState.Stage.COMPLETED else Color.WHITE
 

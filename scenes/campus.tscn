@@ -130,9 +130,11 @@ appearance = "card"
 
 [node name="PencilA" parent="." instance=ExtResource("10")]
 position = Vector2(300, 205)
+pickup_id = &"pencil_patio"
 
 [node name="PencilB" parent="." instance=ExtResource("10")]
 position = Vector2(535, 375)
+pickup_id = &"pencil_study"
 
 [node name="Snack" parent="." instance=ExtResource("10")]
 position = Vector2(330, 470)
@@ -140,6 +142,7 @@ item_id = &"snack"
 item_name = "Colación"
 description = "Una colación empaquetada. Su efecto se incorporará en otra versión."
 appearance = "snack"
+pickup_id = &"snack_patio"
 
 [node name="Obstacles" type="Node2D" parent="."]
 
@@ -258,10 +261,19 @@ text = "JUEGO DUOC"
 offset_left = 18.0
 offset_top = 49.0
 offset_right = 330.0
-offset_bottom = 74.0
+offset_bottom = 65.0
 theme_override_colors/font_color = Color(0.71, 0.79, 0.8, 1)
 theme_override_font_sizes/font_size = 12
 text = "WASD · E usar · I mochila · J diario · TAB misión"
+
+[node name="SaveControls" type="Label" parent="HUD/Interface/Top"]
+offset_left = 18.0
+offset_top = 66.0
+offset_right = 330.0
+offset_bottom = 83.0
+theme_override_colors/font_color = Color(0.71, 0.79, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+text = "F5 / K guardar  ·  F9 / L cargar"
 
 [node name="MissionTitle" type="Label" parent="HUD/Interface/Top"]
 offset_left = 350.0
@@ -329,3 +341,16 @@ horizontal_alignment = 2
 [node name="Inventory" parent="HUD/Interface" instance=ExtResource("9")]
 
 [node name="Journal" parent="HUD/Interface" instance=ExtResource("11")]
+
+
+[node name="SaveNotice" type="Label" parent="HUD/Interface"]
+visible = false
+offset_left = 180.0
+offset_top = 101.0
+offset_right = 780.0
+offset_bottom = 143.0
+mouse_filter = 2
+theme_override_styles/normal = SubResource("HeaderStyle")
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+vertical_alignment = 1

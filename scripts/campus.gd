@@ -5,6 +5,7 @@ const INTERACTION_RANGE := 53.0
 @onready var player = $Player
 @onready var hud = $HUD
 var nearby: Node2D
+var save_path: String = SaveManager.PATH
 
 func _ready() -> void:
 	_register_inputs()
@@ -17,7 +18,8 @@ func _register_inputs() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"interact": [KEY_E], "advance_dialogue": [KEY_SPACE, KEY_ENTER],
-		"cycle_mission": [KEY_TAB], "inventory": [KEY_I], "journal": [KEY_J]
+		"cycle_mission": [KEY_TAB], "inventory": [KEY_I], "journal": [KEY_J],
+		"manual_save": [KEY_F5, KEY_K], "manual_load": [KEY_F9, KEY_L]
 	}
 	for action in bindings:
 		if not InputMap.has_action(action):
@@ -45,6 +47,17 @@ func _process(_delta: float) -> void:
 	hud.set_prompt(nearby.interaction_text() if nearby != null else "")
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("manual_save") or event.is_action_pressed("manual_load"):
+		if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible:
+			hud.show_save_notice("Cierra el diálogo o menú antes de guardar o cargar.", false)
+		elif event.is_action_pressed("manual_save"):
+			var problem := SaveManager.write(self, save_path)
+			hud.show_save_notice("Partida guardada." if problem.is_empty() else problem, problem.is_empty())
+		else:
+			var problem := SaveManager.read_and_apply(self, save_path)
+			hud.show_save_notice("Partida cargada." if problem.is_empty() else problem, problem.is_empty())
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("inventory"):
 		if not hud.is_dialogue_open() and not hud.journal_panel.visible:
 			_set_inventory_open(not hud.inventory_panel.visible)

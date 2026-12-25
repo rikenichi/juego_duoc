@@ -8,9 +8,30 @@ El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantie
 esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
 con GDScript y el renderizador Compatibility. Las pruebas automatizadas se ejecutan
 con 4.8; la migración formal de la configuración todavía está pendiente.
-El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) y el inventario de v0.3.0. v0.4.0 requiere una nueva prueba visual.
+El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 requiere una nueva prueba visual.
 
-## Prototipo v0.4.0 — Diario de misiones y recompensas
+## Prototipo v0.5.0 — Guardado manual
+
+- Durante la exploración, presiona **F5** o **K** para guardar y **F9** o **L** para cargar.
+  K y L son alternativas cuando el editor de Godot intercepta las teclas F5/F9.
+- Se guarda un único archivo local, `user://savegame.json`, con formato JSON versionado.
+  Guardar otra vez reemplaza esa ranura; cargar vuelve al último guardado y descarta el
+  progreso posterior que no se haya guardado.
+- El archivo conserva el escenario/posición, todas las etapas de las misiones,
+  la misión rastreada, los 12 espacios del inventario, objetos comunes ya recogidos,
+  XP y créditos. La visibilidad de los objetos de misión se deriva de su etapa.
+- Se valida el archivo completo antes de modificar la partida: versión, posición
+  libre de colisiones, misiones, recompensas, inventario y objetos recogidos.
+  Un archivo ausente, dañado o incompatible muestra un aviso sin modificar la sesión.
+- Al guardar, se escribe primero un archivo temporal y se intenta reemplazar el archivo
+  de destino sin borrarlo previamente. Se muestran avisos de éxito o error.
+- El guardado y la carga se bloquean durante diálogos o menús. No hay autoguardado
+  ni carga automática al iniciar. Los archivos son locales al usuario, no se suben a GitHub.
+- En Windows, Godot administra `user://` en la carpeta de datos del proyecto. Desde el
+  editor se puede abrir con **Proyecto → Abrir carpeta de datos de usuario**.
+  Los objetos comunes nuevos deben tener un **Pickup ID** único y estable.
+
+### Diario de misiones y recompensas (v0.4.0)
 
 - Presiona **J** para consultar las misiones aceptadas, activas y completadas.
 - Selecciona una misión con las flechas arriba/abajo o el ratón para ver el NPC,
@@ -23,7 +44,7 @@ El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) y el 
   25 XP / 10 créditos (Sofía), 40 XP / 15 créditos (Martín),
   30 XP / 12 créditos (Valentina). Total: 95 XP y 37 créditos.
 - Son valores provisionales de diseño. Todavía no hay niveles ni compras,
-  y el progreso se conserva solo durante la sesión.
+  pero el progreso puede guardarse manualmente.
 - J o Esc cierra el diario. El movimiento y las interacciones con el mapa se
   bloquean mientras está abierto; no se superpone con el inventario ni diálogos.
 
@@ -72,6 +93,8 @@ bloquean el movimiento. Los dibujos son originales y provisionales.
 | I | Abrir/cerrar inventario |
 | Flechas / clic (inventario abierto) | Seleccionar espacio |
 | Tab | Cambiar misión activa rastreada |
+| F5 / K (en juego) | Guardar manualmente |
+| F9 / L (en juego) | Cargar último guardado |
 
 ### Crear otra misión sin modificar el código
 
@@ -108,7 +131,8 @@ la misma misión dos veces.
 - `scenes/inventory.tscn`, `scripts/inventory_panel.gd` y `scripts/inventory_slot.gd`: interfaz de mochila.
 - `scenes/supply.tscn` y `scripts/supply.gd`: objetos comunes reutilizables.
 - `scenes/journal.tscn` y `scripts/journal_panel.gd`: diario, detalles y selección de misión activa.
-- `tests/`: pruebas automatizadas de integración.
+- `scripts/save_manager.gd`: captura, validación, escritura y carga del archivo local.
+- `tests/`: pruebas automatizadas de integración y guardado.
 
 ### Verificación
 
@@ -117,13 +141,13 @@ Validado con Godot 4.8 Standard en modo headless. Desde la raíz del proyecto:
 ```sh
 godot --headless --path . --editor --import --quit
 godot --headless --path . res://tests/smoke_test.tscn
+godot --headless --path . res://tests/save_test.tscn
 ```
 
-Resultado esperado: `RESULT: 101/101 passed`. En Windows, sustituye `godot` por la ruta
+Resultados esperados: `RESULT: 101/101 passed` y `SAVE RESULT: 39/39 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
 al ejecutable de Godot (preferiblemente la variante console).
 
 ### Pendiente
 
 Equipamiento, uso de consumibles, economía (tiendas y compras), progresión de nivel por XP, tipos de misión adicionales, decisiones, arte definitivo, sonido,
-transiciones entre escenarios y guardado/carga de partidas. El avance de las misiones, el inventario, la experiencia y los créditos
-se conservan solo durante la sesión actual.
+transiciones entre escenarios, autoguardado, múltiples ranuras y migraciones de archivos entre futuras versiones.

@@ -84,3 +84,16 @@ func discard_normal(index: int) -> bool:
 	if slot["quantity"] == 0:
 		_slots[index] = {}
 	return true
+
+# Only called after SaveManager validates every entry and quest relationship.
+func restore_validated(slots: Array) -> void:
+	_slots.clear()
+	for raw in slots:
+		if raw.is_empty():
+			_slots.append({})
+		else:
+			var item: Dictionary = raw.duplicate(true)
+			item["id"] = StringName(item["id"])
+			item["mission_id"] = StringName(item["mission_id"])
+			item["quantity"] = int(item["quantity"])
+			_slots.append(item)

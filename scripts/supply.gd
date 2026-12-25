@@ -1,5 +1,6 @@
 extends Node2D
 
+@export var pickup_id: StringName
 @export var item_id: StringName = &"lapiz"
 @export var item_name: String = "Lápiz"
 @export var description: String = "Material de estudio. Se puede acumular y descartar."

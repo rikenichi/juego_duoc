@@ -1,0 +1,190 @@
+class_name SaveManager
+extends RefCounted
+
+const PATH := "user://savegame.json"
+const VERSION := 1
+const MAX_BYTES := 256 * 1024
+
+static func _supplies(campus: Node) -> Dictionary:
+	var result := {}
+	for node in campus.get_tree().get_nodes_in_group("supplies"):
+		if campus.is_ancestor_of(node):
+			if node.pickup_id == &"" or result.has(str(node.pickup_id)):
+				return {}
+			result[str(node.pickup_id)] = node
+	return result
+
+static func capture(campus: Node) -> Dictionary:
+	var missions := {}
+	for id in GameState.stages:
+		missions[str(id)] = int(GameState.stages[id])
+	var collected: Array[String] = []
+	var supplies := _supplies(campus)
+	for id in supplies:
+		if not supplies[id].visible:
+			collected.append(id)
+	var position: Vector2 = campus.player.global_position
+	return {
+		"version": VERSION, "scene": "campus",
+		"position": [position.x, position.y],
+		"missions": missions, "tracked_mission": str(GameState.tracked_id),
+		"experience": GameState.experience, "credits": GameState.credits,
+		"inventory": GameState.inventory.snapshot(), "collected_supplies": collected
+	}
+
+static func _integer(value: Variant, minimum: int, maximum: int) -> bool:
+	if not (value is int or value is float):
+		return false
+	return is_finite(float(value)) and value >= minimum and value <= maximum and float(value) == floor(float(value))
+
+static func _is_text(value: Variant, maximum: int) -> bool:
+	return (value is String or value is StringName) and str(value).length() <= maximum
+
+static func _position_valid(campus: Node, values: Array) -> bool:
+	if values.size() != 2:
+		return false
+	for value in values:
+		if not (value is int or value is float) or not is_finite(float(value)):
+			return false
+	var point := Vector2(float(values[0]), float(values[1]))
+	if not Rect2(48, 136, 864, 454).has_point(point):
+		# Include the right/bottom boundary for a body touching the wall.
+		if point.x < 47.0 or point.x > 913.0 or point.y < 135.0 or point.y > 591.0:
+			return false
+	var query := PhysicsShapeQueryParameters2D.new()
+	var shape := CircleShape2D.new()
+	# Slightly smaller than player collider to allow contact with walls.
+	shape.radius = 9.0
+	query.shape = shape
+	query.transform = Transform2D(0.0, point)
+	query.exclude = [campus.player.get_rid()]
+	query.collision_mask = campus.player.collision_mask
+	return campus.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+static func validate(campus: Node, data: Variant) -> String:
+	if not data is Dictionary:
+		return "El archivo no contiene una partida válida."
+	if not _integer(data.get("version"), VERSION, VERSION) or data.get("scene") != "campus":
+		return "Versión o escenario de guardado no compatible."
+	var pos = data.get("position")
+	if not pos is Array or not _position_valid(campus, pos):
+		return "La posición guardada no es válida."
+	var missions = data.get("missions")
+	if not missions is Dictionary or missions.size() != GameState.definitions.size():
+		return "El registro de misiones no coincide con esta versión."
+	var expected_xp := 0
+	var expected_credits := 0
+	var discovered := 0
+	for id in GameState.definitions:
+		var key := str(id)
+		if not _integer(missions.get(key), 0, 3):
+			return "Estado de misión incorrecto."
+		var stage: int = int(missions[key])
+		if stage != GameState.Stage.NOT_STARTED:
+			discovered += 1
+		if stage == GameState.Stage.COMPLETED:
+			var mission: MissionDefinition = GameState.definitions[id]
+			expected_xp += maxi(0, mission.reward_xp)
+			expected_credits += maxi(0, mission.reward_credits)
+	if not _integer(data.get("experience"), expected_xp, expected_xp) or not _integer(data.get("credits"), expected_credits, expected_credits):
+		return "Los totales de recompensas no coinciden con las misiones."
+	var tracked = data.get("tracked_mission")
+	if not _is_text(tracked, 128):
+		return "Misión rastreada inválida."
+	if str(tracked).is_empty():
+		if discovered != 0:
+			return "Falta la misión rastreada."
+	elif not missions.has(str(tracked)) or int(missions[str(tracked)]) == GameState.Stage.NOT_STARTED:
+		return "Misión rastreada no disponible."
+	var slots = data.get("inventory")
+	if not slots is Array or slots.size() != InventoryModel.CAPACITY:
+		return "Tamaño de inventario inválido."
+	var quest_items := {}
+	for slot in slots:
+		if not slot is Dictionary:
+			return "Espacio de inventario inválido."
+		if slot.is_empty():
+			continue
+		for key in ["id", "name", "description", "icon", "mission_id"]:
+			if not _is_text(slot.get(key), 512):
+				return "Datos de objeto inválidos."
+		if str(slot["id"]).is_empty() or not _integer(slot.get("quantity"), 1, InventoryModel.STACK_LIMIT):
+			return "Cantidad o identificador inválido."
+		var quest := str(slot["mission_id"])
+		if not quest.is_empty():
+			if not missions.has(quest) or int(missions[quest]) != GameState.Stage.RETURNING or quest_items.has(quest):
+				return "Objeto de misión duplicado o incompatible."
+			var definition: MissionDefinition = GameState.definitions[StringName(quest)]
+			if str(slot["id"]) != str(definition.item_id) or int(slot["quantity"]) != 1:
+				return "Objeto de misión incorrecto."
+			quest_items[quest] = true
+	for id in missions:
+		if int(missions[id]) == GameState.Stage.RETURNING and not quest_items.has(id):
+			return "Falta un objeto necesario para completar una misión."
+	var collected = data.get("collected_supplies")
+	var supplies := _supplies(campus)
+	var supply_count := 0
+	for node in campus.get_tree().get_nodes_in_group("supplies"):
+		if campus.is_ancestor_of(node):
+			supply_count += 1
+	if supplies.size() != supply_count:
+		return "Hay objetos del mapa sin ID único de guardado."
+	if not collected is Array or collected.size() > supplies.size():
+		return "Registro de objetos recogidos inválido."
+	var seen := {}
+	for id in collected:
+		if not _is_text(id, 128) or not supplies.has(str(id)) or seen.has(str(id)):
+			return "Objeto del mapa desconocido o duplicado."
+		seen[str(id)] = true
+	return ""
+
+static func write(campus: Node, path: String = PATH) -> String:
+	var data := capture(campus)
+	var problem := validate(campus, data)
+	if not problem.is_empty():
+		return problem
+	var temporary := path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return "No fue posible escribir la partida."
+	file.store_string(JSON.stringify(data, "\t"))
+	file.flush()
+	var io_error := file.get_error()
+	file.close()
+	if io_error != OK:
+		DirAccess.remove_absolute(temporary)
+		return "Error al escribir la partida."
+	# Rename within the same directory; do not delete the previous file first.
+	var error := DirAccess.rename_absolute(temporary, path)
+	if error != OK:
+		DirAccess.remove_absolute(temporary)
+		return "No se pudo reemplazar el guardado anterior."
+	return ""
+
+static func read_and_apply(campus: Node, path: String = PATH) -> String:
+	if not FileAccess.file_exists(path):
+		return "No existe una partida guardada."
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return "No fue posible abrir la partida."
+	if file.get_length() > MAX_BYTES:
+		file.close()
+		return "El archivo de guardado es demasiado grande."
+	var raw := file.get_as_text()
+	file.close()
+	var parser := JSON.new()
+	if parser.parse(raw) != OK:
+		return "La partida está dañada o no contiene JSON válido."
+	var data = parser.data
+	var problem := validate(campus, data)
+	if not problem.is_empty():
+		return problem
+	# No state is mutated until the full snapshot passes validation.
+	var collected: Array = data["collected_supplies"]
+	var supplies := _supplies(campus)
+	for id in supplies:
+		supplies[id].visible = not collected.has(id)
+	campus.player.global_position = Vector2(float(data["position"][0]), float(data["position"][1]))
+	campus.player.velocity = Vector2.ZERO
+	GameState.restore_validated(data)
+	return ""

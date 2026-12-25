@@ -141,3 +141,14 @@ func reset() -> void:
 	mission_changed.emit()
 	inventory_changed.emit()
 	session_reset.emit()
+
+# SaveManager validates the complete snapshot before applying it.
+func restore_validated(data: Dictionary) -> void:
+	for id in definitions:
+		stages[id] = int(data["missions"][str(id)])
+	tracked_id = StringName(data["tracked_mission"])
+	experience = int(data["experience"])
+	credits = int(data["credits"])
+	inventory.restore_validated(data["inventory"])
+	mission_changed.emit()
+	inventory_changed.emit()
