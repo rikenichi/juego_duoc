@@ -12,6 +12,8 @@ enum Stage { NOT_STARTED, SEARCHING, RETURNING, COMPLETED }
 var definitions: Dictionary = {}
 var stages: Dictionary = {}
 var decisions: Dictionary = {}
+# Static NPC profiles; affinity is derived from saved mission milestones.
+var contacts: Dictionary = {}
 var tracked_id: StringName = &""
 
 func register_mission(definition: MissionDefinition) -> bool:
@@ -32,6 +34,41 @@ func register_mission(definition: MissionDefinition) -> bool:
 	definitions[definition.id] = definition
 	stages[definition.id] = Stage.NOT_STARTED
 	return true
+
+func register_contact(id: StringName, name_text: String, profile: String, location: String, color: Color) -> void:
+	if id == &"":
+		return
+	contacts[id] = {"name": name_text, "profile": profile, "location": location, "color": color}
+
+func affinity_for(npc_id: StringName) -> int:
+	var total := 0
+	for id in definitions:
+		var definition: MissionDefinition = definitions[id]
+		if definition.giver_id != npc_id or stage_for(id) == Stage.NOT_STARTED:
+			continue
+		var choice := definition.choice_for(decisions.get(id, &"accept"))
+		total += maxi(0, definition.affinity_accept + (choice.affinity_modifier if choice != null else 0))
+		if stage_for(id) == Stage.COMPLETED:
+			total += definition.affinity_complete
+	return clampi(total, 0, 100)
+
+static func relationship_rank(affinity: int) -> String:
+	if affinity >= 80:
+		return "Confidente"
+	if affinity >= 60:
+		return "Amigo cercano"
+	if affinity >= 40:
+		return "Amigo"
+	if affinity >= 20:
+		return "Conocido"
+	return "Desconocido"
+
+func completed_for(npc_id: StringName) -> int:
+	var total := 0
+	for id in definitions:
+		if definitions[id].giver_id == npc_id and stage_for(id) == Stage.COMPLETED:
+			total += 1
+	return total
 
 func stage_for(id: StringName) -> Stage:
 	return stages.get(id, Stage.NOT_STARTED)

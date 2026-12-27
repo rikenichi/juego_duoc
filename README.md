@@ -8,9 +8,33 @@ El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantie
 esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
 con GDScript y el renderizador Compatibility. Las pruebas automatizadas se ejecutan
 con 4.8; la migración formal de la configuración todavía está pendiente.
-El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 recibió una comprobación visual del diario y sus recompensas; la prueba de guardado en Windows sigue pendiente. v0.6.0 fue verificada visualmente por el usuario; v0.7.0 queda pendiente de prueba visual en Windows.
+El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 recibió una comprobación visual del diario y sus recompensas; la prueba de guardado en Windows sigue pendiente. v0.6.0 fue verificada visualmente por el usuario; v0.7.0 fue verificada visualmente por el usuario; v0.8.0 queda pendiente de prueba visual en Windows.
 
-## Prototipo v0.7.0 — Diálogos con decisiones
+## Prototipo v0.8.0 — Relaciones y afinidad
+
+- Presiona **R** para abrir el menú de relaciones. Selecciona a Sofía, Martín o
+  Valentina con las flechas arriba/abajo o clic; R o Escape lo cierra.
+- Cada perfil muestra descripción, ubicación habitual, afinidad de 0 a 100,
+  rango, progreso al siguiente rango y número de misiones completadas.
+- Rangos: Desconocido (0–19), Conocido (20–39), Amigo (40–59),
+  Amigo cercano (60–79) y Confidente (80–100).
+- Aceptar una misión normalmente da 5 puntos de afinidad; completarla da 20
+  adicionales. Aplazar, cancelar, recoger objetos, repetir el diálogo o
+  entregar de nuevo no da puntos. Cada personaje tiene su propio total.
+- Martín: plan técnico da 15 al aceptar (35 al completar); negociación da 0
+  al aceptar (20 al completar), a cambio de más créditos. La ruta normal da 25
+  en total. Valores provisionales; las tres misiones actuales aún no permiten
+  alcanzar los rangos altos con un solo personaje.
+- La afinidad se deriva de las etapas y decisiones guardadas, no de un contador
+  duplicado. El JSON sigue siendo v3 y los guardados v1/v2/v3 recuperan también
+  la afinidad correspondiente. Cambiar los valores de diseño en una versión
+  futura recalculará las relaciones preexistentes.
+- Configura perfiles desde el NPC (descripción y ubicación); cada misión
+  permite configurar `affinity_accept`, `affinity_complete` y las opciones
+  especiales admiten `affinity_modifier`. No hay regalos, romance ni misiones
+  bloqueadas por afinidad todavía.
+
+### Diálogos con decisiones (v0.7.0)
 
 - Hablar con un NPC ya no activa automáticamente su misión. Avanza con E, Espacio
   o Enter hasta ver las opciones; usa ↑/↓ y Enter o clic para elegir.
@@ -126,6 +150,8 @@ bloquean el movimiento. Los dibujos son originales y provisionales.
 | ↑ / ↓, Enter o clic (opciones de diálogo) | Seleccionar y confirmar decisión |
 | Esc | Cerrar diálogo, inventario, diario o ficha |
 | C | Abrir/cerrar ficha del personaje |
+| R | Abrir/cerrar relaciones |
+| ↑ / ↓ o clic (relaciones abiertas) | Seleccionar personaje |
 | Flechas arriba/abajo y Enter (ficha abierta) | Seleccionar y mejorar atributo |
 | J | Abrir/cerrar diario |
 | Flechas arriba/abajo o clic (diario abierto) | Seleccionar misión |
@@ -174,6 +200,7 @@ la misma misión dos veces.
 - `scenes/journal.tscn` y `scripts/journal_panel.gd`: diario, detalles y selección de misión activa.
 - `scripts/character_progress.gd`: curva de XP, cálculo de nivel y puntos, atributos.
 - `scenes/character.tscn` y `scripts/character_panel.gd`: ficha del personaje.
+- `scenes/relationships.tscn` y `scripts/relationships_panel.gd`: menú de perfiles y afinidad.
 - `scripts/save_manager.gd`: captura, validación, escritura, carga y migración del archivo local.
 - `tests/`: pruebas automatizadas de integración y guardado.
 
@@ -186,12 +213,13 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . res://tests/save_test.tscn
 godot --headless --path . res://tests/dialogue_test.tscn
+godot --headless --path . res://tests/relationships_test.tscn
 ```
 
-Resultados esperados: `RESULT: 125/125 passed`, `SAVE RESULT: 49/49 passed` y `DIALOGUE RESULT: 32/32 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
+Resultados esperados: `RESULT: 125/125 passed`, `SAVE RESULT: 49/49 passed`, `DIALOGUE RESULT: 32/32 passed` y `RELATIONSHIPS RESULT: 32/32 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
 al ejecutable de Godot (preferiblemente la variante console).
 
 ### Pendiente
 
-Equipamiento, uso de consumibles, economía (tiendas y compras), efectos de los atributos, tipos de misión adicionales, ramificación narrativa más profunda, arte definitivo, sonido,
+Equipamiento, uso de consumibles, economía (tiendas y compras), efectos de los atributos, tipos de misión adicionales, desbloqueos por afinidad, actividades sociales, ramificación narrativa más profunda, arte definitivo, sonido,
 transiciones entre escenarios, autoguardado, múltiples ranuras y migraciones de archivos entre futuras versiones.

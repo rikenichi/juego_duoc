@@ -11,6 +11,7 @@ label = "Proponer un plan técnico"
 required_attribute = "intelligence"
 minimum = 6
 bonus_xp = 10
+affinity_modifier = 10
 response = Array[String](["¡Buena idea! Cuando encontremos el pendrive, prepararé otro respaldo con Git.", "Aprenderemos algo extra: recibirás 10 XP adicionales al completar la misión."])
 
 [sub_resource type="Resource" id="Negotiate"]
@@ -20,6 +21,7 @@ label = "Negociar una recompensa adicional"
 required_attribute = "charisma"
 minimum = 7
 bonus_credits = 5
+affinity_modifier = -5
 response = Array[String](["Está bien. Puedo ofrecerte 5 créditos adicionales si recuperas el pendrive."])
 
 [resource]

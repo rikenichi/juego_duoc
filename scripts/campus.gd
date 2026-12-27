@@ -22,7 +22,7 @@ func _register_inputs() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"interact": [KEY_E], "advance_dialogue": [KEY_SPACE, KEY_ENTER],
-		"cycle_mission": [KEY_TAB], "inventory": [KEY_I], "journal": [KEY_J], "character": [KEY_C],
+		"cycle_mission": [KEY_TAB], "inventory": [KEY_I], "journal": [KEY_J], "character": [KEY_C], "relationships": [KEY_R],
 		"manual_save": [KEY_F5, KEY_K], "manual_load": [KEY_F9, KEY_L]
 	}
 	for action in bindings:
@@ -67,7 +67,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("manual_save") or event.is_action_pressed("manual_load"):
-		if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible:
+		if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible or hud.relationships_panel.visible:
 			hud.show_save_notice("Cierra el diálogo o menú antes de guardar o cargar.", false)
 		elif event.is_action_pressed("manual_save"):
 			var problem := SaveManager.write(self, save_path)
@@ -78,18 +78,34 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("inventory"):
-		if not hud.is_dialogue_open() and not hud.journal_panel.visible and not hud.character_panel.visible:
+		if not hud.is_dialogue_open() and not hud.journal_panel.visible and not hud.character_panel.visible and not hud.relationships_panel.visible:
 			_set_inventory_open(not hud.inventory_panel.visible)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("journal"):
-		if not hud.is_dialogue_open() and not hud.inventory_panel.visible and not hud.character_panel.visible:
+		if not hud.is_dialogue_open() and not hud.inventory_panel.visible and not hud.character_panel.visible and not hud.relationships_panel.visible:
 			_set_journal_open(not hud.journal_panel.visible)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("character"):
-		if not hud.is_dialogue_open() and not hud.inventory_panel.visible and not hud.journal_panel.visible:
+		if not hud.is_dialogue_open() and not hud.inventory_panel.visible and not hud.journal_panel.visible and not hud.relationships_panel.visible:
 			_set_character_open(not hud.character_panel.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("relationships"):
+		if not hud.is_dialogue_open() and not hud.inventory_panel.visible and not hud.journal_panel.visible and not hud.character_panel.visible:
+			_set_relationships_open(not hud.relationships_panel.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if hud.relationships_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_set_relationships_open(false)
+		elif event.is_action_pressed("ui_up"):
+			hud.relationships_panel.navigate(-1)
+		elif event.is_action_pressed("ui_down"):
+			hud.relationships_panel.navigate(1)
+		elif event is not InputEventKey and event is not InputEventAction:
+			return
 		get_viewport().set_input_as_handled()
 		return
 	if hud.character_panel.visible:
@@ -134,6 +150,12 @@ func _input(event: InputEvent) -> void:
 		return # Let mouse clicks reach inventory controls.
 	get_viewport().set_input_as_handled()
 
+func _set_relationships_open(open: bool) -> void:
+	hud.relationships_panel.visible = open
+	player.movement_locked = open or hud.is_dialogue_open()
+	if open:
+		hud.relationships_panel.refresh()
+
 func _set_inventory_open(open: bool) -> void:
 	hud.inventory_panel.visible = open
 	player.movement_locked = open or hud.is_dialogue_open()
@@ -168,7 +190,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func interact() -> void:
-	if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible:
+	if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible or hud.relationships_panel.visible:
 		return
 	nearby = _closest_interactable()
 	if nearby == null:

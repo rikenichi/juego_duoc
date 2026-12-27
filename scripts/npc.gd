@@ -3,6 +3,8 @@ extends StaticBody2D
 
 @export var npc_id: StringName
 @export var display_name: String = "Estudiante"
+@export_multiline var profile_description: String = "Estudiante del campus."
+@export var profile_location: String = "Campus"
 @export var mission: MissionDefinition
 @export var shirt_color: Color = Color("#5e999c")
 @export var hair_color: Color = Color("#473735")
@@ -19,9 +21,13 @@ func interact() -> Array[String]:
 		GameState.Stage.SEARCHING:
 			return mission.reminder
 		GameState.Stage.RETURNING:
+			var old_affinity := GameState.affinity_for(npc_id)
 			var old_level: int = CharacterProgress.info(GameState.experience)["level"]
 			if GameState.deliver_item(mission.id, npc_id):
 				var lines: Array[String] = mission.delivery.duplicate()
+				var gain := GameState.affinity_for(npc_id) - old_affinity
+				if gain > 0:
+					lines.append("Afinidad con %s: +%d (R para consultar)." % [display_name, gain])
 				lines.append("Recompensa recibida: " + GameState.reward_text(mission.id))
 				var new_level: int = CharacterProgress.info(GameState.experience)["level"]
 				if new_level > old_level:
@@ -42,11 +48,17 @@ func choose(choice_id: StringName) -> Array[String]:
 	var choice := mission.choice_for(choice_id)
 	if choice == null or not choice.available(GameState.character):
 		return ["Todavía no cumples el requisito de esa opción."]
+	var old_affinity := GameState.affinity_for(npc_id)
 	if choice.accepts_mission and not GameState.start_mission(mission.id, npc_id, choice_id):
 		return ["No se pudo aceptar la misión."]
-	return choice.response if not choice.response.is_empty() else ["De acuerdo."]
+	var response: Array[String] = choice.response.duplicate() if not choice.response.is_empty() else ["De acuerdo."]
+	var gain := GameState.affinity_for(npc_id) - old_affinity
+	if gain > 0:
+		response.append("Afinidad con %s: +%d (R para consultar)." % [display_name, gain])
+	return response
 
 func _ready() -> void:
+	GameState.register_contact(npc_id, display_name, profile_description, profile_location, shirt_color)
 	if mission != null:
 		GameState.register_mission(mission)
 	GameState.mission_changed.connect(queue_redraw)

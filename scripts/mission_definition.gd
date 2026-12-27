@@ -16,6 +16,8 @@ extends Resource
 @export_multiline var summary: String = ""
 @export_range(0, 10000) var reward_xp: int = 0
 @export_range(0, 10000) var reward_credits: int = 0
+@export_range(0, 100) var affinity_accept: int = 5
+@export_range(0, 100) var affinity_complete: int = 20
 @export var special_choices: Array[DialogueChoice] = []
 
 func choices() -> Array[DialogueChoice]:

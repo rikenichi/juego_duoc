@@ -4,6 +4,7 @@ signal dialogue_closed
 signal choice_selected(choice_id: StringName)
 @onready var inventory_panel = $Interface/Inventory
 @onready var journal_panel = $Interface/Journal
+@onready var relationships_panel = $Interface/Relationships
 @onready var character_panel = $Interface/Character
 @onready var mission_title: Label = $Interface/Top/MissionTitle
 @onready var objective: Label = $Interface/Top/Objective
@@ -52,7 +53,7 @@ func update_mission() -> void:
 
 func set_prompt(text: String) -> void:
 	prompt.text = text
-	prompt.visible = not text.is_empty() and not is_dialogue_open() and not inventory_panel.visible and not journal_panel.visible and not character_panel.visible
+	prompt.visible = not text.is_empty() and not is_dialogue_open() and not inventory_panel.visible and not journal_panel.visible and not character_panel.visible and not relationships_panel.visible
 
 func is_dialogue_open() -> bool:
 	return dialogue.visible
