@@ -15,8 +15,7 @@ func interact() -> Array[String]:
 		return ["¡Hola! Nos vemos en clases."]
 	match GameState.stage_for(mission.id):
 		GameState.Stage.NOT_STARTED:
-			if GameState.start_mission(mission.id, npc_id):
-				return mission.introduction
+			return mission.introduction
 		GameState.Stage.SEARCHING:
 			return mission.reminder
 		GameState.Stage.RETURNING:
@@ -31,6 +30,21 @@ func interact() -> Array[String]:
 		GameState.Stage.COMPLETED:
 			return mission.after_completion
 	return ["Nos vemos."]
+
+func pending_choices() -> Array[DialogueChoice]:
+	if mission != null and GameState.stage_for(mission.id) == GameState.Stage.NOT_STARTED:
+		return mission.choices()
+	return []
+
+func choose(choice_id: StringName) -> Array[String]:
+	if mission == null or GameState.stage_for(mission.id) != GameState.Stage.NOT_STARTED:
+		return ["La misión ya no está disponible para esta decisión."]
+	var choice := mission.choice_for(choice_id)
+	if choice == null or not choice.available(GameState.character):
+		return ["Todavía no cumples el requisito de esa opción."]
+	if choice.accepts_mission and not GameState.start_mission(mission.id, npc_id, choice_id):
+		return ["No se pudo aceptar la misión."]
+	return choice.response if not choice.response.is_empty() else ["De acuerdo."]
 
 func _ready() -> void:
 	if mission != null:

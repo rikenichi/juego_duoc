@@ -2,7 +2,7 @@ class_name SaveManager
 extends RefCounted
 
 const PATH := "user://savegame.json"
-const VERSION := 2
+const VERSION := 3
 const MAX_BYTES := 256 * 1024
 
 static func _supplies(campus: Node) -> Dictionary:
@@ -18,6 +18,9 @@ static func capture(campus: Node) -> Dictionary:
 	var missions := {}
 	for id in GameState.stages:
 		missions[str(id)] = int(GameState.stages[id])
+	var decisions := {}
+	for id in GameState.decisions:
+		decisions[str(id)] = str(GameState.decisions[id])
 	var collected: Array[String] = []
 	var supplies := _supplies(campus)
 	for id in supplies:
@@ -29,7 +32,7 @@ static func capture(campus: Node) -> Dictionary:
 		"position": [position.x, position.y],
 		"missions": missions, "tracked_mission": str(GameState.tracked_id),
 		"experience": GameState.experience, "credits": GameState.credits,
-		"attributes": GameState.character.snapshot(),
+		"attributes": GameState.character.snapshot(), "decisions": decisions,
 		"inventory": GameState.inventory.snapshot(), "collected_supplies": collected
 	}
 
@@ -73,6 +76,10 @@ static func validate(campus: Node, data: Variant) -> String:
 	var missions = data.get("missions")
 	if not missions is Dictionary or missions.size() != GameState.definitions.size():
 		return "El registro de misiones no coincide con esta versión."
+	var saved_version := int(data["version"])
+	var saved_decisions = data.get("decisions") if saved_version >= 3 else {}
+	if not saved_decisions is Dictionary:
+		return "Registro de decisiones inválido."
 	var expected_xp := 0
 	var expected_credits := 0
 	var discovered := 0
@@ -83,13 +90,24 @@ static func validate(campus: Node, data: Variant) -> String:
 		var stage: int = int(missions[key])
 		if stage != GameState.Stage.NOT_STARTED:
 			discovered += 1
-		if stage == GameState.Stage.COMPLETED:
+			var choice_id = saved_decisions.get(key) if saved_version >= 3 else "accept"
+			if not _is_text(choice_id, 128):
+				return "Falta una decisión de misión."
 			var mission: MissionDefinition = GameState.definitions[id]
-			expected_xp += maxi(0, mission.reward_xp)
-			expected_credits += maxi(0, mission.reward_credits)
+			var option := mission.choice_for(StringName(choice_id))
+			if option == null or not option.accepts_mission:
+				return "Decisión de misión desconocida o incompatible."
+			if stage == GameState.Stage.COMPLETED:
+				var rewards := GameState.reward_for_choice(mission, option.id)
+				expected_xp += rewards.x
+				expected_credits += rewards.y
+		elif saved_decisions.has(key):
+			return "Hay una decisión para una misión no iniciada."
+	if saved_version >= 3 and saved_decisions.size() != discovered:
+		return "El registro de decisiones no coincide con las misiones."
 	if not _integer(data.get("experience"), expected_xp, expected_xp) or not _integer(data.get("credits"), expected_credits, expected_credits):
 		return "Los totales de recompensas no coinciden con las misiones."
-	if int(data["version"]) == VERSION:
+	if saved_version >= 2:
 		var attributes = data.get("attributes")
 		if not attributes is Dictionary or attributes.size() != CharacterProgress.ATTRIBUTE_NAMES.size():
 			return "Los atributos guardados no son válidos."
@@ -101,6 +119,13 @@ static func validate(campus: Node, data: Variant) -> String:
 			spent += int(attributes[id])
 		if spent > budget:
 			return "Los puntos de atributos exceden los obtenidos."
+		if saved_version >= 3:
+			var restored_character := CharacterProgress.new()
+			restored_character.restore_validated(attributes)
+			for id in saved_decisions:
+				var option: DialogueChoice = GameState.definitions[StringName(id)].choice_for(StringName(saved_decisions[id]))
+				if not option.available(restored_character):
+					return "Una decisión no cumple los requisitos del personaje."
 	var tracked = data.get("tracked_mission")
 	if not _is_text(tracked, 128):
 		return "Misión rastreada inválida."
@@ -196,6 +221,12 @@ static func read_and_apply(campus: Node, path: String = PATH) -> String:
 	if int(data["version"]) == 1:
 		# v0.5.0 saved XP but did not have attributes. Preserve earned points unspent.
 		data["attributes"] = CharacterProgress.initial_allocation()
+	if int(data["version"]) < 3:
+		var migrated_decisions := {}
+		for id in data["missions"]:
+			if int(data["missions"][id]) != GameState.Stage.NOT_STARTED:
+				migrated_decisions[id] = "accept"
+		data["decisions"] = migrated_decisions
 	var collected: Array = data["collected_supplies"]
 	var supplies := _supplies(campus)
 	for id in supplies:

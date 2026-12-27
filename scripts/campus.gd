@@ -5,6 +5,7 @@ const INTERACTION_RANGE := 53.0
 @onready var player = $Player
 @onready var hud = $HUD
 var nearby: Node2D
+var pending_npc: CampusNPC
 var save_path: String = SaveManager.PATH
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _ready() -> void:
 	hud.update_progress()
 	_refresh_mission()
 	hud.dialogue_closed.connect(_on_dialogue_closed)
+	hud.choice_selected.connect(_on_choice_selected)
 
 func _register_inputs() -> void:
 	var bindings := {
@@ -49,6 +51,21 @@ func _process(_delta: float) -> void:
 	hud.set_prompt(nearby.interaction_text() if nearby != null else "")
 
 func _input(event: InputEvent) -> void:
+	if hud.is_choice_open():
+		if event.is_action_pressed("manual_save") or event.is_action_pressed("manual_load"):
+			hud.show_save_notice("Cierra el diálogo o menú antes de guardar o cargar.", false)
+		elif event.is_action_pressed("ui_cancel"):
+			hud.close_dialogue()
+		elif event.is_action_pressed("ui_up"):
+			hud.navigate_choice(-1)
+		elif event.is_action_pressed("ui_down"):
+			hud.navigate_choice(1)
+		elif event.is_action_pressed("ui_accept"):
+			hud.select_choice(hud.choice_index)
+		elif event is not InputEventKey and event is not InputEventAction:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("manual_save") or event.is_action_pressed("manual_load"):
 		if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible:
 			hud.show_save_notice("Cierra el diálogo o menú antes de guardar o cargar.", false)
@@ -161,9 +178,22 @@ func interact() -> void:
 		return
 	var speaker: String = nearby.display_name if nearby is CampusNPC else "Tú"
 	player.movement_locked = true
-	hud.show_dialogue(speaker, lines)
+	var options: Array[DialogueChoice] = []
+	if nearby is CampusNPC:
+		options = nearby.pending_choices()
+	pending_npc = nearby if not options.is_empty() else null
+	hud.show_dialogue(speaker, lines, options)
+
+func _on_choice_selected(choice_id: StringName) -> void:
+	if not is_instance_valid(pending_npc):
+		hud.close_dialogue()
+		return
+	var npc := pending_npc
+	pending_npc = null
+	hud.show_dialogue(npc.display_name, npc.choose(choice_id))
 
 func _on_dialogue_closed() -> void:
+	pending_npc = null
 	player.movement_locked = false
 
 func _refresh_mission() -> void:

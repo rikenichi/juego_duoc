@@ -4,7 +4,7 @@ config_version=5
 config/name="Juego Duoc"
 run/main_scene="res://scenes/campus.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/version="0.6.0"
+config/version="0.7.0"
 
 [autoload]
 GameState="*res://scripts/game_state.gd"

@@ -78,6 +78,8 @@ func _render_details() -> void:
 	status.modulate = Color("#a8e2a4") if done else Color("#e4c77b")
 	giver.text = "Encargada por: " + definition.giver_name
 	summary.text = definition.summary
+	if GameState.decisions.get(selected_id, &"accept") != &"accept":
+		summary.text += "\nDecisión: " + GameState.decision_text(selected_id)
 	objective.text = "Objetivo: " + GameState.objective(selected_id)
 	rewards.text = ("Recompensa recibida: " if done else "Recompensa prevista: ") + GameState.reward_text(selected_id)
 	track.disabled = done or selected_id == GameState.tracked_id

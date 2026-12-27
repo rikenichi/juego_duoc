@@ -32,7 +32,7 @@ func close_dialogue(hud) -> void:
 	for i in range(8):
 		if not hud.is_dialogue_open():
 			return
-		await press("advance_dialogue")
+		await press("ui_accept" if hud.is_choice_open() else "advance_dialogue")
 
 func approach(player, target: Node2D) -> void:
 	player.position = target.position + Vector2(0, 30)
@@ -165,8 +165,7 @@ func _ready() -> void:
 	check(not inv.visible and hud.is_dialogue_open(), "Inventory does not interrupt dialogue")
 	await press("journal")
 	check(not journal.visible and hud.is_dialogue_open(), "Journal does not interrupt dialogue")
-	check(GameState.stage_for(&"cuaderno") == GameState.Stage.SEARCHING, "Notebook quest accepted")
-	check(notebook.visible and not usb.visible and not card.visible, "Only notebook appears")
+	check(GameState.stage_for(&"cuaderno") == GameState.Stage.NOT_STARTED and not notebook.visible, "No mission before explicit acceptance")
 	start = player.position
 	Input.action_press("move_down")
 	await frames(12)
@@ -174,6 +173,8 @@ func _ready() -> void:
 	check(player.position.distance_to(start) < 0.1, "Movement blocked during dialogue")
 	await close_dialogue(hud)
 	check(not hud.is_dialogue_open() and not player.movement_locked, "Dialogue advances and unlocks player")
+	check(GameState.stage_for(&"cuaderno") == GameState.Stage.SEARCHING, "Notebook quest accepted")
+	check(notebook.visible and not usb.visible and not card.visible, "Only notebook appears")
 	check(hud.objective.text.contains("Encuentra"), "Search objective displayed")
 
 	await approach(player, martin)

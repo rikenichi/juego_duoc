@@ -11,12 +11,19 @@ var credits: int = 0
 enum Stage { NOT_STARTED, SEARCHING, RETURNING, COMPLETED }
 var definitions: Dictionary = {}
 var stages: Dictionary = {}
+var decisions: Dictionary = {}
 var tracked_id: StringName = &""
 
 func register_mission(definition: MissionDefinition) -> bool:
 	if definition == null or definition.id == &"" or definition.giver_id == &"" or definition.item_id == &"":
 		push_error("Invalid mission definition")
 		return false
+	var option_ids := {}
+	for option in definition.choices():
+		if option.id == &"" or option_ids.has(option.id) or (option.required_attribute != "none" and not CharacterProgress.ATTRIBUTE_NAMES.has(option.required_attribute)):
+			push_error("Invalid dialogue option in mission: " + str(definition.id))
+			return false
+		option_ids[option.id] = true
 	if definitions.has(definition.id):
 		if definitions[definition.id] != definition:
 			push_error("Duplicate mission ID: " + str(definition.id))
@@ -29,11 +36,15 @@ func register_mission(definition: MissionDefinition) -> bool:
 func stage_for(id: StringName) -> Stage:
 	return stages.get(id, Stage.NOT_STARTED)
 
-func start_mission(id: StringName, giver_id: StringName) -> bool:
+func start_mission(id: StringName, giver_id: StringName, choice_id: StringName = &"accept") -> bool:
 	if not definitions.has(id) or stage_for(id) != Stage.NOT_STARTED:
 		return false
 	if definitions[id].giver_id != giver_id:
 		return false
+	var choice: DialogueChoice = definitions[id].choice_for(choice_id)
+	if choice == null or not choice.accepts_mission or not choice.available(character):
+		return false
+	decisions[id] = choice_id
 	return _transition(id, Stage.SEARCHING)
 
 func collect_item(id: StringName, item_id: StringName, icon: String = "notebook") -> bool:
@@ -57,8 +68,9 @@ func deliver_item(id: StringName, giver_id: StringName) -> bool:
 	if not inventory.take_quest(id, definition.item_id):
 		return false
 	# Grant exactly once, before notifying observers of the completed state.
-	experience += maxi(0, definition.reward_xp)
-	credits += maxi(0, definition.reward_credits)
+	var rewards := reward_for(id)
+	experience += rewards.x
+	credits += rewards.y
 	_transition(id, Stage.COMPLETED)
 	inventory_changed.emit()
 	progress_changed.emit()
@@ -91,11 +103,24 @@ func track_mission(id: StringName) -> bool:
 	mission_changed.emit()
 	return true
 
-func reward_text(id: StringName) -> String:
+func reward_for(id: StringName) -> Vector2i:
 	if not definitions.has(id):
+		return Vector2i.ZERO
+	return reward_for_choice(definitions[id], decisions.get(id, &"accept"))
+
+static func reward_for_choice(definition: MissionDefinition, choice_id: StringName) -> Vector2i:
+	var option := definition.choice_for(choice_id)
+	return Vector2i(maxi(0, definition.reward_xp) + (maxi(0, option.bonus_xp) if option != null else 0), maxi(0, definition.reward_credits) + (maxi(0, option.bonus_credits) if option != null else 0))
+
+func reward_text(id: StringName) -> String:
+	var rewards := reward_for(id)
+	return "+%d XP  ·  +%d créditos" % [rewards.x, rewards.y]
+
+func decision_text(id: StringName) -> String:
+	if not decisions.has(id) or not definitions.has(id):
 		return ""
-	var definition: MissionDefinition = definitions[id]
-	return "+%d XP  ·  +%d créditos" % [maxi(0, definition.reward_xp), maxi(0, definition.reward_credits)]
+	var choice: DialogueChoice = definitions[id].choice_for(decisions[id])
+	return choice.label if choice != null else ""
 
 func completed_count() -> int:
 	var count := 0
@@ -144,6 +169,7 @@ func reset() -> void:
 	for id in stages:
 		stages[id] = Stage.NOT_STARTED
 	tracked_id = &""
+	decisions.clear()
 	inventory.clear()
 	experience = 0
 	credits = 0
@@ -157,6 +183,9 @@ func reset() -> void:
 func restore_validated(data: Dictionary) -> void:
 	for id in definitions:
 		stages[id] = int(data["missions"][str(id)])
+	decisions.clear()
+	for id in data["decisions"]:
+		decisions[StringName(id)] = StringName(data["decisions"][id])
 	tracked_id = StringName(data["tracked_mission"])
 	experience = int(data["experience"])
 	credits = int(data["credits"])

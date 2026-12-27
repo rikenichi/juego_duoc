@@ -1,6 +1,26 @@
-[gd_resource type="Resource" script_class="MissionDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/mission_definition.gd" id="1"]
+
+[ext_resource type="Script" path="res://scripts/dialogue_choice.gd" id="2"]
+
+[sub_resource type="Resource" id="Technical"]
+script = ExtResource("2")
+id = &"technical"
+label = "Proponer un plan técnico"
+required_attribute = "intelligence"
+minimum = 6
+bonus_xp = 10
+response = Array[String](["¡Buena idea! Cuando encontremos el pendrive, prepararé otro respaldo con Git.", "Aprenderemos algo extra: recibirás 10 XP adicionales al completar la misión."])
+
+[sub_resource type="Resource" id="Negotiate"]
+script = ExtResource("2")
+id = &"negotiate"
+label = "Negociar una recompensa adicional"
+required_attribute = "charisma"
+minimum = 7
+bonus_credits = 5
+response = Array[String](["Está bien. Puedo ofrecerte 5 créditos adicionales si recuperas el pendrive."])
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +40,4 @@ after_completion = Array[String](["¡Ya hice un respaldo en Git! Gracias."])
 summary = "Martín perdió el respaldo de su trabajo de programación."
 reward_xp = 40
 reward_credits = 15
+special_choices = Array[ExtResource("2")]([SubResource("Technical"), SubResource("Negotiate")])
