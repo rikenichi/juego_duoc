@@ -113,6 +113,8 @@ func _ready() -> void:
 	check(GameState.affinity_for(&"martin") == 0 and GameState.contacts.size() == 3, "Reset clears affinity but not static profiles")
 	check(SaveManager.read_and_apply(campus, path).is_empty() and GameState.affinity_for(&"martin") == 35 and GameState.affinity_for(&"sofia") == 25, "Save/load recovers affinity from saved stage and choice")
 	var legacy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for id in ["evaluacion", "depuracion", "laboratorio"]:
+		legacy["missions"].erase(id)
 	legacy["version"] = 2
 	legacy.erase("decisions")
 	legacy["experience"] = 95

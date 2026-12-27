@@ -10,6 +10,7 @@ extends Control
 @onready var location_label: Label = $Panel/Details/Location
 @onready var profile: Label = $Panel/Details/Profile
 @onready var missions: Label = $Panel/Details/Missions
+@onready var challenge_status: Label = $Panel/Details/ChallengeStatus
 var contact_ids: Array[StringName] = []
 var selected_id: StringName = &""
 
@@ -68,3 +69,16 @@ func _render_details() -> void:
 	location_label.text = "Ubicación: " + str(contact["location"])
 	profile.text = contact["profile"]
 	missions.text = "Misiones completadas con este personaje: %d" % GameState.completed_for(selected_id)
+	challenge_status.text = ""
+	for id in GameState.definitions:
+		var definition: MissionDefinition = GameState.definitions[id]
+		if definition.giver_id != selected_id or definition.kind != "quiz":
+			continue
+		match GameState.stage_for(id):
+			GameState.Stage.COMPLETED:
+				challenge_status.text = "Desafío académico completado"
+			GameState.Stage.SEARCHING:
+				challenge_status.text = "Desafío académico en curso"
+			_:
+				challenge_status.text = "¡Desafío disponible! Habla con " + str(contact["name"]) if GameState.can_start_mission(id) else "Desafío: misión inicial + %d afinidad" % definition.required_affinity
+		break

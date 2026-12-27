@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"depuracion"
+title = "Depurando el código"
+giver_id = &"martin"
+giver_name = "Martín"
+kind = "quiz"
+prerequisite_id = &"pendrive"
+required_affinity = 20
+search_objective = "Resuelve el desafío de Martín."
+introduction = Array[String](["Tengo un problema en mi código. ¿Me ayudas a depurarlo?"])
+delivery = Array[String](["¡Muy bien! Gracias por ayudarme."])
+after_completion = Array[String](["¡Gracias de nuevo por ayudarme con el desafío!"])
+summary = "Desafío académico de Martín. Responde correctamente para completar la misión."
+question = "Un bucle empieza en i = 0 y repite mientras i < 5, aumentando i en 1. ¿Cuántas iteraciones ejecuta?"
+answers = Array[String](["A. 4 iteraciones", "B. 6 iteraciones", "C. 5 iteraciones"])
+correct_answer = 2
+hint = "Anota los valores de i antes de cada incremento y recuerda que 5 no cumple i < 5."
+hint_intelligence = 6
+explanation = "Correcto: i toma los valores 0, 1, 2, 3 y 4; cuando llega a 5 termina."
+reward_xp = 60
+reward_credits = 20
+affinity_accept = 5
+affinity_complete = 25

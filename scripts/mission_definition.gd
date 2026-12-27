@@ -18,6 +18,15 @@ extends Resource
 @export_range(0, 10000) var reward_credits: int = 0
 @export_range(0, 100) var affinity_accept: int = 5
 @export_range(0, 100) var affinity_complete: int = 20
+@export_enum("search", "quiz") var kind: String = "search"
+@export var prerequisite_id: StringName
+@export_range(0, 100) var required_affinity: int = 0
+@export_multiline var question: String = ""
+@export var answers: Array[String] = []
+@export_range(0, 2) var correct_answer: int = 0
+@export_multiline var hint: String = ""
+@export_range(0, 99) var hint_intelligence: int = 6
+@export_multiline var explanation: String = ""
 @export var special_choices: Array[DialogueChoice] = []
 
 func choices() -> Array[DialogueChoice]:
@@ -42,3 +51,26 @@ func choice_for(choice_id: StringName) -> DialogueChoice:
 		if option.id == choice_id:
 			return option
 	return null
+
+func quiz_choices() -> Array[DialogueChoice]:
+	var result: Array[DialogueChoice] = []
+	for i in range(answers.size()):
+		var option := DialogueChoice.new()
+		option.id = StringName("answer_%d" % i)
+		option.label = answers[i]
+		option.accepts_mission = false
+		result.append(option)
+	if not hint.is_empty():
+		var clue := DialogueChoice.new()
+		clue.id = &"hint"
+		clue.label = "Pedir una pista"
+		clue.required_attribute = "intelligence"
+		clue.minimum = hint_intelligence
+		clue.accepts_mission = false
+		result.append(clue)
+	var leave := DialogueChoice.new()
+	leave.id = &"later"
+	leave.label = "Intentar más tarde"
+	leave.accepts_mission = false
+	result.append(leave)
+	return result

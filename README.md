@@ -8,9 +8,38 @@ El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantie
 esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
 con GDScript y el renderizador Compatibility. Las pruebas automatizadas se ejecutan
 con 4.8; la migración formal de la configuración todavía está pendiente.
-El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 recibió una comprobación visual del diario y sus recompensas; la prueba de guardado en Windows sigue pendiente. v0.6.0 fue verificada visualmente por el usuario; v0.7.0 fue verificada visualmente por el usuario; v0.8.0 queda pendiente de prueba visual en Windows.
+El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 recibió una comprobación visual del diario y sus recompensas; la prueba de guardado en Windows sigue pendiente. v0.6.0 fue verificada visualmente por el usuario; v0.7.0 fue verificada visualmente por el usuario; v0.8.0 fue verificada visualmente; v0.9.0 queda pendiente de prueba visual en Windows.
 
-## Prototipo v0.8.0 — Relaciones y afinidad
+## Prototipo v0.9.0 — Desafíos académicos
+
+Cada NPC ofrece una segunda misión al completar la inicial y obtener al menos
+20 puntos de afinidad con ella. El indicador ! y el menú R avisan cuando está
+disponible. Habla otra vez con el personaje y acepta.
+
+| Personaje | Desafío | XP | Créditos |
+| --- | --- | ---: | ---: |
+| Sofía | Preparando la evaluación (técnicas de estudio) | 45 | 15 |
+| Martín | Depurando el código (programación) | 60 | 20 |
+| Valentina | Preparando el laboratorio (pruebas de software) | 50 | 18 |
+
+- Cada desafío presenta una pregunta, tres respuestas y una pista opcional
+  (Inteligencia ≥ 6). Responder incorrectamente no consume XP ni créditos; se
+  vuelve a mostrar la pregunta. No se pagan recompensas hasta acertar.
+- Aceptar da 5 puntos de afinidad y acertar da 25 adicionales; resolver el
+  desafío no ocupa inventario. Se muestra la explicación al acertar.
+- Esc o «Intentar más tarde» deja la misión activa para retomarla; el diario
+  muestra el estado DESAFÍO y sus recompensas. Las pistas y los intentos
+  incorrectos no necesitan persistencia porque no alteran el estado.
+- Los recursos admiten `kind = "quiz"`, misión previa, afinidad requerida,
+  pregunta, tres respuestas, índice correcto (0–2), pista y explicación.
+  El NPC admite `secondary_missions`, registradas después de la inicial.
+- Guardado JSON v4 guarda las seis misiones. Los archivos v1/v2/v3 existentes
+  con las tres misiones originales se migran sin perder avance, decisiones,
+  atributos ni recompensas. Se validan requisitos previos y estados imposibles.
+- Con rutas normales y las seis misiones completadas se obtienen 250 XP,
+  90 créditos y 55 de afinidad por personaje. Equilibrio provisional.
+
+### Relaciones y afinidad (v0.8.0)
 
 - Presiona **R** para abrir el menú de relaciones. Selecciona a Sofía, Martín o
   Valentina con las flechas arriba/abajo o clic; R o Escape lo cierra.
@@ -23,16 +52,14 @@ El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el in
   entregar de nuevo no da puntos. Cada personaje tiene su propio total.
 - Martín: plan técnico da 15 al aceptar (35 al completar); negociación da 0
   al aceptar (20 al completar), a cambio de más créditos. La ruta normal da 25
-  en total. Valores provisionales; las tres misiones actuales aún no permiten
-  alcanzar los rangos altos con un solo personaje.
+  en total. Valores provisionales; los desafíos de v0.9.0 permiten llegar al rango Amigo.
 - La afinidad se deriva de las etapas y decisiones guardadas, no de un contador
-  duplicado. El JSON sigue siendo v3 y los guardados v1/v2/v3 recuperan también
+  duplicado. Los guardados v1/v2/v3/v4 recuperan también
   la afinidad correspondiente. Cambiar los valores de diseño en una versión
   futura recalculará las relaciones preexistentes.
 - Configura perfiles desde el NPC (descripción y ubicación); cada misión
   permite configurar `affinity_accept`, `affinity_complete` y las opciones
-  especiales admiten `affinity_modifier`. No hay regalos, romance ni misiones
-  bloqueadas por afinidad todavía.
+  especiales admiten `affinity_modifier`. No hay regalos ni romance; los desafíos de v0.9.0 requieren afinidad.
 
 ### Diálogos con decisiones (v0.7.0)
 
@@ -48,7 +75,7 @@ El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el in
   las misiones de Sofía y Valentina (55 XP), abre C e invierte puntos.
 - El diario muestra la decisión especial y su recompensa prevista/recibida.
   La elección queda fijada al aceptar; no puedes cambiarla ni cobrar dos veces.
-- Guardado JSON v3: conserva las decisiones, valida requisitos y recompensas y
+- Desde el guardado JSON v3: conserva las decisiones, valida requisitos y recompensas y
   migra v1/v2 a la aceptación normal sin perder el progreso.
 - Las opciones especiales se configuran en el Inspector de cada misión
   mediante `special_choices`, con ID único, etiqueta, requisito, bonificación
@@ -66,11 +93,11 @@ El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el in
   un atributo en 1. Los puntos no se pueden gastar más de una vez ni reasignar.
 - Usa las flechas arriba/abajo y Enter, o los botones +1, para mejorar un atributo.
   C o Esc cierra la ficha. No puede superponerse con otros menús o diálogos.
-- Las misiones actuales con aceptación normal suman 95 XP y permiten llegar al nivel 2 con 45/100 XP
+- Las tres misiones iniciales con aceptación normal suman 95 XP y permiten llegar al nivel 2 con 45/100 XP
   hacia el nivel 3. Inteligencia y Carisma desbloquean opciones de diálogo desde v0.7.0; los demás atributos aún no tienen efectos.
 - Desde JSON v2 se conservan los puntos invertidos. Los archivos de guardado v1
   de v0.5.0 pueden cargarse: conservan su XP, calculan el nivel y dejan todos los
-  puntos ganados sin asignar. El siguiente guardado usa v3.
+  puntos ganados sin asignar. El siguiente guardado usa v4.
 
 ### Guardado manual (v0.5.0)
 
@@ -122,7 +149,7 @@ El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el in
 
 ### NPC y misiones reutilizables
 
-El juego contiene tres misiones independientes de búsqueda y entrega:
+El juego contiene tres misiones iniciales de búsqueda y entrega, más los tres desafíos académicos descritos arriba:
 
 | NPC | Misión | Objeto |
 | --- | --- | --- |
@@ -214,12 +241,13 @@ godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . res://tests/save_test.tscn
 godot --headless --path . res://tests/dialogue_test.tscn
 godot --headless --path . res://tests/relationships_test.tscn
+godot --headless --path . res://tests/academic_test.tscn
 ```
 
-Resultados esperados: `RESULT: 125/125 passed`, `SAVE RESULT: 49/49 passed`, `DIALOGUE RESULT: 32/32 passed` y `RELATIONSHIPS RESULT: 32/32 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
+Resultados esperados: `RESULT: 126/126 passed`, `SAVE RESULT: 49/49 passed`, `DIALOGUE RESULT: 32/32 passed`, `RELATIONSHIPS RESULT: 32/32 passed` y `ACADEMIC RESULT: 36/36 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
 al ejecutable de Godot (preferiblemente la variante console).
 
 ### Pendiente
 
-Equipamiento, uso de consumibles, economía (tiendas y compras), efectos de los atributos, tipos de misión adicionales, desbloqueos por afinidad, actividades sociales, ramificación narrativa más profunda, arte definitivo, sonido,
+Equipamiento, uso de consumibles, economía (tiendas y compras), efectos de los atributos, tipos de misión adicionales, más desbloqueos por afinidad, actividades sociales, ramificación narrativa más profunda, arte definitivo, sonido,
 transiciones entre escenarios, autoguardado, múltiples ranuras y migraciones de archivos entre futuras versiones.

@@ -167,6 +167,14 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.66, 0.87, 0.67, 1)
 autowrap_mode = 2
 
+[node name="ChallengeStatus" type="Label" parent="Panel/Details"]
+offset_left = 18.0
+offset_top = 320.0
+offset_right = 433.0
+offset_bottom = 348.0
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.94, 0.8, 0.48, 1)
+
 [node name="Hint" type="Label" parent="Panel"]
 offset_left = 24.0
 offset_top = 470.0

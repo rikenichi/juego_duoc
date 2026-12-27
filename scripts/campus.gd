@@ -212,7 +212,10 @@ func _on_choice_selected(choice_id: StringName) -> void:
 		return
 	var npc := pending_npc
 	pending_npc = null
-	hud.show_dialogue(npc.display_name, npc.choose(choice_id))
+	var lines := npc.choose(choice_id)
+	var options := npc.pending_choices()
+	pending_npc = npc if not options.is_empty() else null
+	hud.show_dialogue(npc.display_name, lines, options)
 
 func _on_dialogue_closed() -> void:
 	pending_npc = null

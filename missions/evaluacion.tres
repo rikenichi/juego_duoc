@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"evaluacion"
+title = "Preparando la evaluación"
+giver_id = &"sofia"
+giver_name = "Sofía"
+kind = "quiz"
+prerequisite_id = &"cuaderno"
+required_affinity = 20
+search_objective = "Resuelve el desafío de Sofía."
+introduction = Array[String](["¿Me ayudas a organizar el estudio para la evaluación?"])
+delivery = Array[String](["¡Muy bien! Gracias por ayudarme."])
+after_completion = Array[String](["¡Gracias de nuevo por ayudarme con el desafío!"])
+summary = "Desafío académico de Sofía. Responde correctamente para completar la misión."
+question = "¿Qué estrategia ayuda más a recordar lo aprendido a largo plazo?"
+answers = Array[String](["A. Releer todo una sola vez", "B. Practicar recordando sin mirar los apuntes", "C. Estudiar únicamente la noche anterior"])
+correct_answer = 1
+hint = "Piensa en recuperar la información de memoria, no solo reconocerla."
+hint_intelligence = 6
+explanation = "La práctica de recuperación facilita recordar y detectar qué contenidos faltan."
+reward_xp = 45
+reward_credits = 15
+affinity_accept = 5
+affinity_complete = 25

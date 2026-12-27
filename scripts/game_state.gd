@@ -17,8 +17,11 @@ var contacts: Dictionary = {}
 var tracked_id: StringName = &""
 
 func register_mission(definition: MissionDefinition) -> bool:
-	if definition == null or definition.id == &"" or definition.giver_id == &"" or definition.item_id == &"":
+	if definition == null or definition.id == &"" or definition.giver_id == &"" or (definition.kind == "search" and definition.item_id == &""):
 		push_error("Invalid mission definition")
+		return false
+	if definition.kind == "quiz" and (definition.answers.size() != 3 or definition.question.is_empty() or definition.correct_answer < 0 or definition.correct_answer >= definition.answers.size() or definition.prerequisite_id == &"" or not definitions.has(definition.prerequisite_id) or definitions[definition.prerequisite_id].giver_id != definition.giver_id):
+		push_error("Invalid academic challenge")
 		return false
 	var option_ids := {}
 	for option in definition.choices():
@@ -46,11 +49,23 @@ func affinity_for(npc_id: StringName) -> int:
 		var definition: MissionDefinition = definitions[id]
 		if definition.giver_id != npc_id or stage_for(id) == Stage.NOT_STARTED:
 			continue
-		var choice := definition.choice_for(decisions.get(id, &"accept"))
-		total += maxi(0, definition.affinity_accept + (choice.affinity_modifier if choice != null else 0))
-		if stage_for(id) == Stage.COMPLETED:
-			total += definition.affinity_complete
+		total += affinity_contribution(definition, stage_for(id), decisions.get(id, &"accept"))
 	return clampi(total, 0, 100)
+
+static func affinity_contribution(definition: MissionDefinition, stage: int, choice_id: StringName) -> int:
+	if stage == Stage.NOT_STARTED:
+		return 0
+	var choice := definition.choice_for(choice_id)
+	return maxi(0, definition.affinity_accept + (choice.affinity_modifier if choice != null else 0)) + (definition.affinity_complete if stage == Stage.COMPLETED else 0)
+
+func can_start_mission(id: StringName) -> bool:
+	if not definitions.has(id) or stage_for(id) != Stage.NOT_STARTED:
+		return false
+	var definition: MissionDefinition = definitions[id]
+	if definition.prerequisite_id == &"":
+		return definition.required_affinity == 0
+	var previous: MissionDefinition = definitions.get(definition.prerequisite_id)
+	return previous != null and stage_for(previous.id) == Stage.COMPLETED and affinity_contribution(previous, Stage.COMPLETED, decisions.get(previous.id, &"accept")) >= definition.required_affinity
 
 static func relationship_rank(affinity: int) -> String:
 	if affinity >= 80:
@@ -74,7 +89,7 @@ func stage_for(id: StringName) -> Stage:
 	return stages.get(id, Stage.NOT_STARTED)
 
 func start_mission(id: StringName, giver_id: StringName, choice_id: StringName = &"accept") -> bool:
-	if not definitions.has(id) or stage_for(id) != Stage.NOT_STARTED:
+	if not can_start_mission(id):
 		return false
 	if definitions[id].giver_id != giver_id:
 		return false
@@ -87,7 +102,7 @@ func start_mission(id: StringName, giver_id: StringName, choice_id: StringName =
 func collect_item(id: StringName, item_id: StringName, icon: String = "notebook") -> bool:
 	if not definitions.has(id) or stage_for(id) != Stage.SEARCHING:
 		return false
-	if definitions[id].item_id != item_id:
+	if definitions[id].kind != "search" or definitions[id].item_id != item_id:
 		return false
 	var definition: MissionDefinition = definitions[id]
 	if not inventory.add_quest(id, item_id, definition.item_name.capitalize(), "Devuelve este objeto a " + definition.giver_name + ".", icon):
@@ -99,19 +114,31 @@ func collect_item(id: StringName, item_id: StringName, icon: String = "notebook"
 func deliver_item(id: StringName, giver_id: StringName) -> bool:
 	if not definitions.has(id) or stage_for(id) != Stage.RETURNING:
 		return false
-	if definitions[id].giver_id != giver_id:
+	if definitions[id].kind != "search" or definitions[id].giver_id != giver_id:
 		return false
 	var definition: MissionDefinition = definitions[id]
 	if not inventory.take_quest(id, definition.item_id):
 		return false
+	_finish_mission(id)
+	inventory_changed.emit()
+	return true
+
+func answer_quiz(id: StringName, giver_id: StringName, answer: int) -> bool:
+	if not definitions.has(id) or stage_for(id) != Stage.SEARCHING:
+		return false
+	var definition: MissionDefinition = definitions[id]
+	if definition.kind != "quiz" or definition.giver_id != giver_id or answer != definition.correct_answer:
+		return false
+	_finish_mission(id)
+	return true
+
+func _finish_mission(id: StringName) -> void:
 	# Grant exactly once, before notifying observers of the completed state.
 	var rewards := reward_for(id)
 	experience += rewards.x
 	credits += rewards.y
 	_transition(id, Stage.COMPLETED)
-	inventory_changed.emit()
 	progress_changed.emit()
-	return true
 
 func _transition(id: StringName, stage: Stage) -> bool:
 	stages[id] = stage

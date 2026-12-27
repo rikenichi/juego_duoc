@@ -2,7 +2,8 @@ class_name SaveManager
 extends RefCounted
 
 const PATH := "user://savegame.json"
-const VERSION := 3
+const VERSION := 4
+const LEGACY_MISSIONS := ["cuaderno", "pendrive", "credencial"]
 const MAX_BYTES := 256 * 1024
 
 static func _supplies(campus: Node) -> Dictionary:
@@ -74,9 +75,21 @@ static func validate(campus: Node, data: Variant) -> String:
 	if not pos is Array or not _position_valid(campus, pos):
 		return "La posición guardada no es válida."
 	var missions = data.get("missions")
-	if not missions is Dictionary or missions.size() != GameState.definitions.size():
-		return "El registro de misiones no coincide con esta versión."
 	var saved_version := int(data["version"])
+	if not missions is Dictionary:
+		return "El registro de misiones no coincide con esta versión."
+	if saved_version < 4:
+		if missions.size() != LEGACY_MISSIONS.size():
+			return "El registro de misiones antiguo no coincide."
+		for id in LEGACY_MISSIONS:
+			if not missions.has(id):
+				return "Falta una misión antigua."
+		missions = missions.duplicate()
+		for id in GameState.definitions:
+			if not missions.has(str(id)):
+				missions[str(id)] = GameState.Stage.NOT_STARTED
+	elif missions.size() != GameState.definitions.size():
+		return "El registro de misiones no coincide con esta versión."
 	var saved_decisions = data.get("decisions") if saved_version >= 3 else {}
 	if not saved_decisions is Dictionary:
 		return "Registro de decisiones inválido."
@@ -88,15 +101,27 @@ static func validate(campus: Node, data: Variant) -> String:
 		if not _integer(missions.get(key), 0, 3):
 			return "Estado de misión incorrecto."
 		var stage: int = int(missions[key])
+		var mission: MissionDefinition = GameState.definitions[id]
+		if mission.kind == "quiz" and stage == GameState.Stage.RETURNING:
+			return "Etapa no válida para un desafío académico."
 		if stage != GameState.Stage.NOT_STARTED:
 			discovered += 1
 			var choice_id = saved_decisions.get(key) if saved_version >= 3 else "accept"
 			if not _is_text(choice_id, 128):
 				return "Falta una decisión de misión."
-			var mission: MissionDefinition = GameState.definitions[id]
 			var option := mission.choice_for(StringName(choice_id))
 			if option == null or not option.accepts_mission:
 				return "Decisión de misión desconocida o incompatible."
+			if mission.prerequisite_id != &"":
+				var prior := str(mission.prerequisite_id)
+				if not _integer(missions.get(prior), GameState.Stage.COMPLETED, GameState.Stage.COMPLETED):
+					return "Una misión secundaria no cumple el requisito previo."
+				var previous: MissionDefinition = GameState.definitions.get(mission.prerequisite_id)
+				var prior_choice = saved_decisions.get(prior) if saved_version >= 3 else "accept"
+				if previous == null or not _is_text(prior_choice, 128) or GameState.affinity_contribution(previous, GameState.Stage.COMPLETED, StringName(prior_choice)) < mission.required_affinity:
+					return "Una misión secundaria no cumple la afinidad requerida."
+			elif mission.required_affinity > 0:
+				return "Requisito de misión incompatible."
 			if stage == GameState.Stage.COMPLETED:
 				var rewards := GameState.reward_for_choice(mission, option.id)
 				expected_xp += rewards.x
@@ -218,6 +243,10 @@ static func read_and_apply(campus: Node, path: String = PATH) -> String:
 	if not problem.is_empty():
 		return problem
 	# No state is mutated until the full snapshot passes validation.
+	if int(data["version"]) < 4:
+		for id in GameState.definitions:
+			if not data["missions"].has(str(id)):
+				data["missions"][str(id)] = GameState.Stage.NOT_STARTED
 	if int(data["version"]) == 1:
 		# v0.5.0 saved XP but did not have attributes. Preserve earned points unspent.
 		data["attributes"] = CharacterProgress.initial_allocation()

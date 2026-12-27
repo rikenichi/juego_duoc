@@ -74,7 +74,7 @@ func _render_details() -> void:
 	var stage := GameState.stage_for(selected_id)
 	var done := stage == GameState.Stage.COMPLETED
 	title.text = definition.title
-	status.text = "COMPLETADA" if done else ("ACTIVA · ENTREGA" if stage == GameState.Stage.RETURNING else "ACTIVA · BÚSQUEDA")
+	status.text = "COMPLETADA" if done else ("ACTIVA · ENTREGA" if stage == GameState.Stage.RETURNING else ("ACTIVA · DESAFÍO" if definition.kind == "quiz" else "ACTIVA · BÚSQUEDA"))
 	status.modulate = Color("#a8e2a4") if done else Color("#e4c77b")
 	giver.text = "Encargada por: " + definition.giver_name
 	summary.text = definition.summary

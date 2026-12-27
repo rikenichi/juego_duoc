@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"laboratorio"
+title = "Preparando el laboratorio"
+giver_id = &"valentina"
+giver_name = "Valentina"
+kind = "quiz"
+prerequisite_id = &"credencial"
+required_affinity = 20
+search_objective = "Resuelve el desafío de Valentina."
+introduction = Array[String](["Vamos a preparar una actividad del laboratorio. ¿Me ayudas?"])
+delivery = Array[String](["¡Muy bien! Gracias por ayudarme."])
+after_completion = Array[String](["¡Gracias de nuevo por ayudarme con el desafío!"])
+summary = "Desafío académico de Valentina. Responde correctamente para completar la misión."
+question = "Antes de ejecutar una prueba de software, ¿qué conviene definir?"
+answers = Array[String](["A. Entradas, resultado esperado y criterio de éxito", "B. Solo el color de la interfaz", "C. Cambiar el resultado esperado después de probar"])
+correct_answer = 0
+hint = "Una prueba compara lo que ocurre con una expectativa definida antes de ejecutarla."
+hint_intelligence = 6
+explanation = "Exacto: definir los datos y el resultado esperado permite comprobar la prueba objetivamente."
+reward_xp = 50
+reward_credits = 18
+affinity_accept = 5
+affinity_complete = 25

@@ -95,8 +95,11 @@ func _reset_choice_view() -> void:
 	progress.position.y = 122.0
 
 func _show_choices() -> void:
-	dialogue.offset_top = 260.0
-	progress.position.y = 310.0
+	var extra := maxi(0, choices.size() - 4) * 44
+	dialogue.offset_top = maxf(175.0, 260.0 - extra)
+	var height_extra := 260.0 - dialogue.offset_top
+	choice_scroll.offset_bottom = 303.0 + height_extra
+	progress.position.y = 310.0 + height_extra
 	progress.text = "↑ / ↓: seleccionar  ·  Enter o clic: elegir  ·  Esc: cancelar"
 	choice_index = 0
 	for i in range(choices.size()):
