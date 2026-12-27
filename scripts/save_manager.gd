@@ -2,7 +2,7 @@ class_name SaveManager
 extends RefCounted
 
 const PATH := "user://savegame.json"
-const VERSION := 1
+const VERSION := 2
 const MAX_BYTES := 256 * 1024
 
 static func _supplies(campus: Node) -> Dictionary:
@@ -29,6 +29,7 @@ static func capture(campus: Node) -> Dictionary:
 		"position": [position.x, position.y],
 		"missions": missions, "tracked_mission": str(GameState.tracked_id),
 		"experience": GameState.experience, "credits": GameState.credits,
+		"attributes": GameState.character.snapshot(),
 		"inventory": GameState.inventory.snapshot(), "collected_supplies": collected
 	}
 
@@ -64,7 +65,7 @@ static func _position_valid(campus: Node, values: Array) -> bool:
 static func validate(campus: Node, data: Variant) -> String:
 	if not data is Dictionary:
 		return "El archivo no contiene una partida válida."
-	if not _integer(data.get("version"), VERSION, VERSION) or data.get("scene") != "campus":
+	if not _integer(data.get("version"), 1, VERSION) or data.get("scene") != "campus":
 		return "Versión o escenario de guardado no compatible."
 	var pos = data.get("position")
 	if not pos is Array or not _position_valid(campus, pos):
@@ -88,6 +89,18 @@ static func validate(campus: Node, data: Variant) -> String:
 			expected_credits += maxi(0, mission.reward_credits)
 	if not _integer(data.get("experience"), expected_xp, expected_xp) or not _integer(data.get("credits"), expected_credits, expected_credits):
 		return "Los totales de recompensas no coinciden con las misiones."
+	if int(data["version"]) == VERSION:
+		var attributes = data.get("attributes")
+		if not attributes is Dictionary or attributes.size() != CharacterProgress.ATTRIBUTE_NAMES.size():
+			return "Los atributos guardados no son válidos."
+		var budget := CharacterProgress.earned_points(expected_xp)
+		var spent := 0
+		for id in CharacterProgress.ATTRIBUTE_NAMES:
+			if not _integer(attributes.get(id), 0, budget):
+				return "Asignación de atributos inválida."
+			spent += int(attributes[id])
+		if spent > budget:
+			return "Los puntos de atributos exceden los obtenidos."
 	var tracked = data.get("tracked_mission")
 	if not _is_text(tracked, 128):
 		return "Misión rastreada inválida."
@@ -180,6 +193,9 @@ static func read_and_apply(campus: Node, path: String = PATH) -> String:
 	if not problem.is_empty():
 		return problem
 	# No state is mutated until the full snapshot passes validation.
+	if int(data["version"]) == 1:
+		# v0.5.0 saved XP but did not have attributes. Preserve earned points unspent.
+		data["attributes"] = CharacterProgress.initial_allocation()
 	var collected: Array = data["collected_supplies"]
 	var supplies := _supplies(campus)
 	for id in supplies:

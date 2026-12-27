@@ -3,6 +3,7 @@ extends CanvasLayer
 signal dialogue_closed
 @onready var inventory_panel = $Interface/Inventory
 @onready var journal_panel = $Interface/Journal
+@onready var character_panel = $Interface/Character
 @onready var mission_title: Label = $Interface/Top/MissionTitle
 @onready var objective: Label = $Interface/Top/Objective
 @onready var prompt: Label = $Interface/Prompt
@@ -28,6 +29,10 @@ func _process(delta: float) -> void:
 		if notice_seconds <= 0:
 			save_notice.hide()
 
+func update_progress() -> void:
+	var level: int = CharacterProgress.info(GameState.experience)["level"]
+	$Interface/Top/GameTitle.text = "JUEGO DUOC  ·  NV %d" % level
+
 func update_mission() -> void:
 	var id := GameState.tracked_id
 	var stage := GameState.stage_for(id)
@@ -41,7 +46,7 @@ func update_mission() -> void:
 
 func set_prompt(text: String) -> void:
 	prompt.text = text
-	prompt.visible = not text.is_empty() and not is_dialogue_open() and not inventory_panel.visible and not journal_panel.visible
+	prompt.visible = not text.is_empty() and not is_dialogue_open() and not inventory_panel.visible and not journal_panel.visible and not character_panel.visible
 
 func is_dialogue_open() -> bool:
 	return dialogue.visible

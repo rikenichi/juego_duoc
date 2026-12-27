@@ -10,6 +10,8 @@ var save_path: String = SaveManager.PATH
 func _ready() -> void:
 	_register_inputs()
 	GameState.mission_changed.connect(_refresh_mission)
+	GameState.progress_changed.connect(hud.update_progress)
+	hud.update_progress()
 	_refresh_mission()
 	hud.dialogue_closed.connect(_on_dialogue_closed)
 
@@ -18,7 +20,7 @@ func _register_inputs() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"interact": [KEY_E], "advance_dialogue": [KEY_SPACE, KEY_ENTER],
-		"cycle_mission": [KEY_TAB], "inventory": [KEY_I], "journal": [KEY_J],
+		"cycle_mission": [KEY_TAB], "inventory": [KEY_I], "journal": [KEY_J], "character": [KEY_C],
 		"manual_save": [KEY_F5, KEY_K], "manual_load": [KEY_F9, KEY_L]
 	}
 	for action in bindings:
@@ -48,7 +50,7 @@ func _process(_delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("manual_save") or event.is_action_pressed("manual_load"):
-		if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible:
+		if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible:
 			hud.show_save_notice("Cierra el diálogo o menú antes de guardar o cargar.", false)
 		elif event.is_action_pressed("manual_save"):
 			var problem := SaveManager.write(self, save_path)
@@ -59,13 +61,31 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("inventory"):
-		if not hud.is_dialogue_open() and not hud.journal_panel.visible:
+		if not hud.is_dialogue_open() and not hud.journal_panel.visible and not hud.character_panel.visible:
 			_set_inventory_open(not hud.inventory_panel.visible)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("journal"):
-		if not hud.is_dialogue_open() and not hud.inventory_panel.visible:
+		if not hud.is_dialogue_open() and not hud.inventory_panel.visible and not hud.character_panel.visible:
 			_set_journal_open(not hud.journal_panel.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("character"):
+		if not hud.is_dialogue_open() and not hud.inventory_panel.visible and not hud.journal_panel.visible:
+			_set_character_open(not hud.character_panel.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if hud.character_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_set_character_open(false)
+		elif event.is_action_pressed("ui_up"):
+			hud.character_panel.navigate(-1)
+		elif event.is_action_pressed("ui_down"):
+			hud.character_panel.navigate(1)
+		elif event.is_action_pressed("ui_accept"):
+			hud.character_panel.invest_selected()
+		elif event is not InputEventKey and event is not InputEventAction:
+			return
 		get_viewport().set_input_as_handled()
 		return
 	if hud.journal_panel.visible:
@@ -109,6 +129,12 @@ func _set_journal_open(open: bool) -> void:
 	if open:
 		hud.journal_panel.refresh()
 
+func _set_character_open(open: bool) -> void:
+	hud.character_panel.visible = open
+	player.movement_locked = open or hud.is_dialogue_open()
+	if open:
+		hud.character_panel.refresh()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") or event.is_action_pressed("advance_dialogue"):
 		if hud.is_dialogue_open():
@@ -125,7 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func interact() -> void:
-	if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible:
+	if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible:
 		return
 	nearby = _closest_interactable()
 	if nearby == null:

@@ -8,9 +8,27 @@ El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantie
 esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
 con GDScript y el renderizador Compatibility. Las pruebas automatizadas se ejecutan
 con 4.8; la migración formal de la configuración todavía está pendiente.
-El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 requiere una nueva prueba visual.
+El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 recibió una comprobación visual del diario y sus recompensas; la prueba de guardado en Windows sigue pendiente. v0.6.0 requiere una nueva prueba visual.
 
-## Prototipo v0.5.0 — Guardado manual
+## Prototipo v0.6.0 — Niveles y atributos
+
+- Presiona **C** para abrir la ficha del estudiante: nivel, XP total, barra hacia el
+  nivel siguiente, créditos, atributos y puntos disponibles.
+- El primer ascenso ocurre a los **50 XP totales**; los siguientes umbrales son
+  150, 300, 500… (el costo del próximo nivel es 50 × nivel actual).
+- Cada ascenso otorga 3 puntos para distribuir entre Inteligencia, Carisma,
+  Energía, Disciplina y Creatividad. Todos comienzan en 5; cada punto aumenta
+  un atributo en 1. Los puntos no se pueden gastar más de una vez ni reasignar.
+- Usa las flechas arriba/abajo y Enter, o los botones +1, para mejorar un atributo.
+  C o Esc cierra la ficha. No puede superponerse con otros menús o diálogos.
+- Las misiones actuales suman 95 XP y permiten llegar al nivel 2 con 45/100 XP
+  hacia el nivel 3. Los atributos son una base de progresión: todavía no modifican
+  minijuegos, diálogos, energía consumible ni otras acciones.
+- El guardado JSON v2 conserva los puntos invertidos. Los archivos de guardado v1
+  de v0.5.0 pueden cargarse: conservan su XP, calculan el nivel y dejan todos los
+  puntos ganados sin asignar. El siguiente guardado usa v2.
+
+### Guardado manual (v0.5.0)
 
 - Durante la exploración, presiona **F5** o **K** para guardar y **F9** o **L** para cargar.
   K y L son alternativas cuando el editor de Godot intercepta las teclas F5/F9.
@@ -19,7 +37,7 @@ El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el in
   progreso posterior que no se haya guardado.
 - El archivo conserva el escenario/posición, todas las etapas de las misiones,
   la misión rastreada, los 12 espacios del inventario, objetos comunes ya recogidos,
-  XP y créditos. La visibilidad de los objetos de misión se deriva de su etapa.
+  XP, créditos y distribución de atributos. La visibilidad de los objetos de misión se deriva de su etapa.
 - Se valida el archivo completo antes de modificar la partida: versión, posición
   libre de colisiones, misiones, recompensas, inventario y objetos recogidos.
   Un archivo ausente, dañado o incompatible muestra un aviso sin modificar la sesión.
@@ -44,7 +62,7 @@ El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el in
   25 XP / 10 créditos (Sofía), 40 XP / 15 créditos (Martín),
   30 XP / 12 créditos (Valentina). Total: 95 XP y 37 créditos.
 - Son valores provisionales de diseño. Todavía no hay niveles ni compras,
-  pero el progreso puede guardarse manualmente.
+  pero la XP ya permite subir de nivel y asignar atributos; los créditos aún no se pueden gastar.
 - J o Esc cierra el diario. El movimiento y las interacciones con el mapa se
   bloquean mientras está abierto; no se superpone con el inventario ni diálogos.
 
@@ -86,7 +104,9 @@ bloquean el movimiento. Los dibujos son originales y provisionales.
 | WASD / flechas | Moverse |
 | E | Interactuar / avanzar diálogo |
 | Espacio / Enter | Avanzar diálogo |
-| Esc | Cerrar diálogo, inventario o diario |
+| Esc | Cerrar diálogo, inventario, diario o ficha |
+| C | Abrir/cerrar ficha del personaje |
+| Flechas arriba/abajo y Enter (ficha abierta) | Seleccionar y mejorar atributo |
 | J | Abrir/cerrar diario |
 | Flechas arriba/abajo o clic (diario abierto) | Seleccionar misión |
 | Enter (diario abierto) | Seguir misión activa seleccionada |
@@ -131,7 +151,9 @@ la misma misión dos veces.
 - `scenes/inventory.tscn`, `scripts/inventory_panel.gd` y `scripts/inventory_slot.gd`: interfaz de mochila.
 - `scenes/supply.tscn` y `scripts/supply.gd`: objetos comunes reutilizables.
 - `scenes/journal.tscn` y `scripts/journal_panel.gd`: diario, detalles y selección de misión activa.
-- `scripts/save_manager.gd`: captura, validación, escritura y carga del archivo local.
+- `scripts/character_progress.gd`: curva de XP, cálculo de nivel y puntos, atributos.
+- `scenes/character.tscn` y `scripts/character_panel.gd`: ficha del personaje.
+- `scripts/save_manager.gd`: captura, validación, escritura, carga y migración del archivo local.
 - `tests/`: pruebas automatizadas de integración y guardado.
 
 ### Verificación
@@ -144,10 +166,10 @@ godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . res://tests/save_test.tscn
 ```
 
-Resultados esperados: `RESULT: 101/101 passed` y `SAVE RESULT: 39/39 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
+Resultados esperados: `RESULT: 124/124 passed` y `SAVE RESULT: 47/47 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
 al ejecutable de Godot (preferiblemente la variante console).
 
 ### Pendiente
 
-Equipamiento, uso de consumibles, economía (tiendas y compras), progresión de nivel por XP, tipos de misión adicionales, decisiones, arte definitivo, sonido,
+Equipamiento, uso de consumibles, economía (tiendas y compras), efectos de los atributos, tipos de misión adicionales, decisiones, arte definitivo, sonido,
 transiciones entre escenarios, autoguardado, múltiples ranuras y migraciones de archivos entre futuras versiones.

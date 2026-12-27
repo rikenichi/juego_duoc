@@ -20,9 +20,13 @@ func interact() -> Array[String]:
 		GameState.Stage.SEARCHING:
 			return mission.reminder
 		GameState.Stage.RETURNING:
+			var old_level: int = CharacterProgress.info(GameState.experience)["level"]
 			if GameState.deliver_item(mission.id, npc_id):
 				var lines: Array[String] = mission.delivery.duplicate()
 				lines.append("Recompensa recibida: " + GameState.reward_text(mission.id))
+				var new_level: int = CharacterProgress.info(GameState.experience)["level"]
+				if new_level > old_level:
+					lines.append("¡Subiste al nivel %d! Ganaste %d puntos de atributos. Abre la ficha con C." % [new_level, (new_level - old_level) * CharacterProgress.POINTS_PER_LEVEL])
 				return lines
 		GameState.Stage.COMPLETED:
 			return mission.after_completion

@@ -1,9 +1,11 @@
 extends Node
 
 signal mission_changed
+signal progress_changed
 signal inventory_changed
 signal session_reset
 var inventory := InventoryModel.new()
+var character := CharacterProgress.new()
 var experience: int = 0
 var credits: int = 0
 enum Stage { NOT_STARTED, SEARCHING, RETURNING, COMPLETED }
@@ -59,6 +61,7 @@ func deliver_item(id: StringName, giver_id: StringName) -> bool:
 	credits += maxi(0, definition.reward_credits)
 	_transition(id, Stage.COMPLETED)
 	inventory_changed.emit()
+	progress_changed.emit()
 	return true
 
 func _transition(id: StringName, stage: Stage) -> bool:
@@ -131,6 +134,12 @@ func discard_supply(index: int) -> bool:
 	inventory_changed.emit()
 	return true
 
+func invest_attribute(id: String) -> bool:
+	if not character.invest(id, experience):
+		return false
+	progress_changed.emit()
+	return true
+
 func reset() -> void:
 	for id in stages:
 		stages[id] = Stage.NOT_STARTED
@@ -138,8 +147,10 @@ func reset() -> void:
 	inventory.clear()
 	experience = 0
 	credits = 0
+	character.reset()
 	mission_changed.emit()
 	inventory_changed.emit()
+	progress_changed.emit()
 	session_reset.emit()
 
 # SaveManager validates the complete snapshot before applying it.
@@ -150,5 +161,7 @@ func restore_validated(data: Dictionary) -> void:
 	experience = int(data["experience"])
 	credits = int(data["credits"])
 	inventory.restore_validated(data["inventory"])
+	character.restore_validated(data["attributes"])
 	mission_changed.emit()
 	inventory_changed.emit()
+	progress_changed.emit()

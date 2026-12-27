@@ -68,7 +68,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var saved = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(saved["version"] == 1 and saved["scene"] == "campus", "Versioned JSON structure")
+	check(saved["version"] == 2 and saved["scene"] == "campus", "Versioned JSON structure")
 	check(saved["experience"] == 25 and saved["credits"] == 10, "Saved rewards")
 	check(saved["tracked_mission"] == "credencial", "Saved tracked quest")
 	check(saved["inventory"].size() == 12 and saved["collected_supplies"].size() == 2, "Saved inventory and persistent world pickups")
@@ -92,6 +92,7 @@ func _ready() -> void:
 	check(not campus.get_node("Notebook").visible and not campus.get_node("USB").visible and campus.get_node("Card").visible, "Quest map visibility restored")
 	check(not GameState.deliver_item(&"cuaderno", &"sofia") and GameState.experience == 25, "Reload does not permit duplicate reward")
 	check(GameState.deliver_item(&"pendrive", &"martin") and GameState.experience == 65 and GameState.credits == 25, "Restored quest can be delivered once")
+	check(GameState.invest_attribute("intelligence") and GameState.invest_attribute("charisma"), "Invest two earned points before saving")
 	# Corrupt data must never overwrite the live state.
 	var before := SaveManager.capture(campus)
 	write_raw("{broken", bad_path)
@@ -108,6 +109,12 @@ func _ready() -> void:
 	bad = saved.duplicate(true)
 	bad["experience"] = 999
 	check_rejected(campus, bad, "Invalid reward totals rejected")
+	bad = saved.duplicate(true)
+	bad["attributes"]["intelligence"] = 4
+	check_rejected(campus, bad, "Unfunded attribute points rejected")
+	bad = saved.duplicate(true)
+	bad["attributes"].erase("energy")
+	check_rejected(campus, bad, "Missing attribute rejected")
 	bad = saved.duplicate(true)
 	bad["tracked_mission"] = "unknown"
 	check_rejected(campus, bad, "Unknown tracked quest rejected")
@@ -143,6 +150,18 @@ func _ready() -> void:
 	check(SaveManager.read_and_apply(fresh, path).is_empty(), "Saved JSON loads into newly instantiated scene")
 	check(fresh.player.position.distance_to(Vector2(510, 363)) < 0.1 and GameState.experience == 65 and GameState.credits == 25, "New session restores overwritten save")
 	check(not fresh.get_node("PencilA").visible and not fresh.get_node("Snack").visible and GameState.inventory.occupied() == 2, "New scene restores ordinary inventory and pickups")
+	check(GameState.character.value("intelligence") == 6 and GameState.character.value("charisma") == 6 and GameState.character.available(65) == 1, "Saved allocation and remaining point restored")
+	var old_save: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	old_save["version"] = 1
+	old_save.erase("attributes")
+	write_raw(JSON.stringify(old_save), bad_path)
+	check(SaveManager.read_and_apply(fresh, bad_path).is_empty(), "Version 1 save loads without attributes")
+	check(GameState.experience == 65 and GameState.character.value("intelligence") == 5 and GameState.character.available(65) == 3, "Migration keeps XP and grants all earned points unspent")
+	check(SaveManager.write(fresh, bad_path).is_empty() and JSON.parse_string(FileAccess.get_file_as_string(bad_path))["version"] == 2, "Migrated save writes version 2")
+	bad = JSON.parse_string(FileAccess.get_file_as_string(path))
+	bad["attributes"]["intelligence"] = 2
+	bad["attributes"]["charisma"] = 2
+	check_rejected(fresh, bad, "Combined overspending rejected")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(bad_path)
 	print("SAVE RESULT: %d/%d passed" % [checks - failures, checks])
