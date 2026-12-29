@@ -8,9 +8,43 @@ El proyecto original se desarrolló con **Godot 4.3**. La reconstrucción mantie
 esa versión como base de configuración y se actualizará a **Godot 4.8 Standard**,
 con GDScript y el renderizador Compatibility. Las pruebas automatizadas se ejecutan
 con 4.8; la migración formal de la configuración todavía está pendiente.
-El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 recibió una comprobación visual del diario y sus recompensas; la prueba de guardado en Windows sigue pendiente. v0.6.0 fue verificada visualmente por el usuario; v0.7.0 fue verificada visualmente por el usuario; v0.8.0 fue verificada visualmente; v0.9.0 queda pendiente de prueba visual en Windows.
+El usuario verificó visualmente v0.1.0, v0.2.0 (dos misiones completadas) el inventario de v0.3.0 y el diario de v0.4.0. v0.5.0 recibió una comprobación visual del diario y sus recompensas; la prueba de guardado en Windows sigue pendiente. v0.6.0 fue verificada visualmente por el usuario; v0.7.0 fue verificada visualmente por el usuario; v0.8.0 fue verificada visualmente; v0.9.0 fue verificada visualmente; v0.10.0 queda pendiente de prueba visual en Windows.
 
-## Prototipo v0.9.0 — Desafíos académicos
+## Prototipo v0.10.0 — Cafetería y economía
+
+Visita el puesto de Camila en la parte inferior del patio central y presiona
+**E**. La tienda permite comprar y vender una unidad por operación mediante
+clic o flechas (izquierda/derecha para cambiar modo, arriba/abajo para elegir,
+Enter para confirmar, Esc para cerrar).
+
+| Producto | Compra | Venta | Energía recuperada |
+| --- | ---: | ---: | ---: |
+| Café | 5 | 2 | 15 |
+| Sándwich | 8 | 4 | 30 |
+| Jugo | 4 | 2 | 10 |
+| Lápiz | 3 | 1 | — |
+| Cuaderno de estudio | 12 | 6 | — |
+| Colación del patio | — | 2 | 20 |
+
+- Los créditos de las misiones se gastan en compras. Se comprueba saldo y
+  espacio antes de cobrar; nunca se venden objetos de misión. Los materiales
+  se pueden acumular, pero todavía no tienen efectos académicos.
+- La energía máxima es 50 + 10 × atributo Energía (100 al comenzar). Invertir
+  un punto aumenta el máximo y recupera 10 puntos. Resolver correctamente
+  un desafío académico consume 20 de energía. Los errores, caminar y
+  conversar no consumen energía.
+- Usa un consumible desde I seleccionando su espacio y pulsando **Enter**
+  o «Usar 1». Se elimina una unidad y se recupera energía hasta el máximo;
+  con energía llena no se gasta el artículo. El HUD y la ficha muestran energía.
+- Guardado JSON v5 conserva saldo comercial, compras y ventas por producto,
+  energía, inventario y misiones. Se valida el saldo contra recompensas
+  y transacciones, y las ventas contra los artículos adquiridos/recogidos.
+  Los guardados v1–v4 migran a energía llena y registro comercial vacío.
+- El catálogo y los valores de energía son provisionales. La cafetería
+  no tiene stock limitado; Camila es comerciante, no un nuevo vínculo social.
+  No hay reloj, hambre ni regeneración automática.
+
+### Desafíos académicos (v0.9.0)
 
 Cada NPC ofrece una segunda misión al completar la inicial y obtener al menos
 20 puntos de afinidad con ella. El indicador ! y el menú R avisan cuando está
@@ -33,7 +67,7 @@ disponible. Habla otra vez con el personaje y acepta.
 - Los recursos admiten `kind = "quiz"`, misión previa, afinidad requerida,
   pregunta, tres respuestas, índice correcto (0–2), pista y explicación.
   El NPC admite `secondary_missions`, registradas después de la inicial.
-- Guardado JSON v4 guarda las seis misiones. Los archivos v1/v2/v3 existentes
+- Desde JSON v4 se guardan las seis misiones. Los archivos v1/v2/v3 existentes
   con las tres misiones originales se migran sin perder avance, decisiones,
   atributos ni recompensas. Se validan requisitos previos y estados imposibles.
 - Con rutas normales y las seis misiones completadas se obtienen 250 XP,
@@ -54,7 +88,7 @@ disponible. Habla otra vez con el personaje y acepta.
   al aceptar (20 al completar), a cambio de más créditos. La ruta normal da 25
   en total. Valores provisionales; los desafíos de v0.9.0 permiten llegar al rango Amigo.
 - La afinidad se deriva de las etapas y decisiones guardadas, no de un contador
-  duplicado. Los guardados v1/v2/v3/v4 recuperan también
+  duplicado. Los guardados v1/v2/v3/v4/v5 recuperan también
   la afinidad correspondiente. Cambiar los valores de diseño en una versión
   futura recalculará las relaciones preexistentes.
 - Configura perfiles desde el NPC (descripción y ubicación); cada misión
@@ -97,7 +131,7 @@ disponible. Habla otra vez con el personaje y acepta.
   hacia el nivel 3. Inteligencia y Carisma desbloquean opciones de diálogo desde v0.7.0; los demás atributos aún no tienen efectos.
 - Desde JSON v2 se conservan los puntos invertidos. Los archivos de guardado v1
   de v0.5.0 pueden cargarse: conservan su XP, calculan el nivel y dejan todos los
-  puntos ganados sin asignar. El siguiente guardado usa v4.
+  puntos ganados sin asignar. El siguiente guardado usa v5.
 
 ### Guardado manual (v0.5.0)
 
@@ -108,7 +142,7 @@ disponible. Habla otra vez con el personaje y acepta.
   progreso posterior que no se haya guardado.
 - El archivo conserva el escenario/posición, todas las etapas de las misiones,
   la misión rastreada, los 12 espacios del inventario, objetos comunes ya recogidos,
-  XP, créditos y distribución de atributos. La visibilidad de los objetos de misión se deriva de su etapa.
+  XP, créditos, energía, registro comercial y distribución de atributos. La visibilidad de los objetos de misión se deriva de su etapa.
 - Se valida el archivo completo antes de modificar la partida: versión, posición
   libre de colisiones, misiones, recompensas, inventario y objetos recogidos.
   Un archivo ausente, dañado o incompatible muestra un aviso sin modificar la sesión.
@@ -132,7 +166,7 @@ disponible. Habla otra vez con el personaje y acepta.
 - Las recompensas están configuradas en los recursos de misión:
   25 XP / 10 créditos (Sofía), 40 XP / 15 créditos (Martín),
   30 XP / 12 créditos (Valentina). Total con aceptación normal: 95 XP y 37 créditos.
-- Son valores provisionales de diseño. La XP permite subir de nivel y asignar atributos; los créditos aún no se pueden gastar.
+- Son valores provisionales de diseño. La XP permite subir de nivel y asignar atributos; los créditos se gastan en cafetería desde v0.10.0.
 - J o Esc cierra el diario. El movimiento y las interacciones con el mapa se
   bloquean mientras está abierto; no se superpone con el inventario ni diálogos.
 
@@ -143,7 +177,7 @@ disponible. Habla otra vez con el personaje y acepta.
   No se pueden descartar; si no hay espacio, el objeto permanece en el mapa y la misión no avanza.
 - Los objetos comunes se acumulan hasta 9 por espacio. Hay dos lápices y una colación en el mapa
   para probar el sistema. El botón **Descartar 1** elimina una unidad del objeto común seleccionado
-  (no la deja en el suelo); la colación aún no tiene efecto consumible.
+  (no la deja en el suelo); la colación recupera energía desde v0.10.0.
 - Mientras la mochila está abierta, el personaje no se mueve ni interactúa con el mapa.
   Se cierra con I o Esc; no interrumpe diálogos activos.
 
@@ -242,12 +276,13 @@ godot --headless --path . res://tests/save_test.tscn
 godot --headless --path . res://tests/dialogue_test.tscn
 godot --headless --path . res://tests/relationships_test.tscn
 godot --headless --path . res://tests/academic_test.tscn
+godot --headless --path . res://tests/economy_test.tscn
 ```
 
-Resultados esperados: `RESULT: 126/126 passed`, `SAVE RESULT: 49/49 passed`, `DIALOGUE RESULT: 32/32 passed`, `RELATIONSHIPS RESULT: 32/32 passed` y `ACADEMIC RESULT: 36/36 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
+Resultados esperados: `RESULT: 126/126 passed`, `SAVE RESULT: 49/49 passed`, `DIALOGUE RESULT: 32/32 passed`, `RELATIONSHIPS RESULT: 32/32 passed`, `ACADEMIC RESULT: 36/36 passed` y `ECONOMY RESULT: 41/41 passed`. Las pruebas de guardado usan archivos temporales independientes del guardado real. En Windows, sustituye `godot` por la ruta
 al ejecutable de Godot (preferiblemente la variante console).
 
 ### Pendiente
 
-Equipamiento, uso de consumibles, economía (tiendas y compras), efectos de los atributos, tipos de misión adicionales, más desbloqueos por afinidad, actividades sociales, ramificación narrativa más profunda, arte definitivo, sonido,
+Equipamiento, uso de consumibles, economía (tiendas y compras), efectos de los atributos, tipos de misión adicionales, más desbloqueos por afinidad, sistema de horario, actividades sociales, ramificación narrativa más profunda, arte definitivo, sonido,
 transiciones entre escenarios, autoguardado, múltiples ranuras y migraciones de archivos entre futuras versiones.

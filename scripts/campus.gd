@@ -16,6 +16,7 @@ func _ready() -> void:
 	_refresh_mission()
 	hud.dialogue_closed.connect(_on_dialogue_closed)
 	hud.choice_selected.connect(_on_choice_selected)
+	hud.cafe_panel.close_requested.connect(_set_cafe_open.bind(false))
 
 func _register_inputs() -> void:
 	var bindings := {
@@ -51,6 +52,25 @@ func _process(_delta: float) -> void:
 	hud.set_prompt(nearby.interaction_text() if nearby != null else "")
 
 func _input(event: InputEvent) -> void:
+	if hud.cafe_panel.visible:
+		if event.is_action_pressed("manual_save") or event.is_action_pressed("manual_load"):
+			hud.show_save_notice("Cierra la cafetería antes de guardar o cargar.", false)
+		elif event.is_action_pressed("ui_cancel"):
+			_set_cafe_open(false)
+		elif event.is_action_pressed("ui_up"):
+			hud.cafe_panel.navigate(-1)
+		elif event.is_action_pressed("ui_down"):
+			hud.cafe_panel.navigate(1)
+		elif event.is_action_pressed("ui_left"):
+			hud.cafe_panel.set_mode(false)
+		elif event.is_action_pressed("ui_right"):
+			hud.cafe_panel.set_mode(true)
+		elif event.is_action_pressed("ui_accept"):
+			hud.cafe_panel.transact()
+		elif event is not InputEventKey and event is not InputEventAction:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if hud.is_choice_open():
 		if event.is_action_pressed("manual_save") or event.is_action_pressed("manual_load"):
 			hud.show_save_notice("Cierra el diálogo o menú antes de guardar o cargar.", false)
@@ -146,9 +166,17 @@ func _input(event: InputEvent) -> void:
 		hud.inventory_panel.navigate(-4)
 	elif event.is_action_pressed("ui_down"):
 		hud.inventory_panel.navigate(4)
+	elif event.is_action_pressed("ui_accept"):
+		hud.inventory_panel.consume_selected()
 	elif event is not InputEventKey and event is not InputEventAction:
 		return # Let mouse clicks reach inventory controls.
 	get_viewport().set_input_as_handled()
+
+func _set_cafe_open(open: bool) -> void:
+	hud.cafe_panel.visible = open
+	player.movement_locked = open
+	if open:
+		hud.cafe_panel.open_shop()
 
 func _set_relationships_open(open: bool) -> void:
 	hud.relationships_panel.visible = open
@@ -190,10 +218,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func interact() -> void:
-	if hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible or hud.relationships_panel.visible:
+	if hud.cafe_panel.visible or hud.is_dialogue_open() or hud.inventory_panel.visible or hud.journal_panel.visible or hud.character_panel.visible or hud.relationships_panel.visible:
 		return
 	nearby = _closest_interactable()
 	if nearby == null:
+		return
+	if nearby is CafeVendor:
+		_set_cafe_open(true)
 		return
 	var lines: Array[String] = nearby.interact()
 	if lines.is_empty():

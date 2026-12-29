@@ -106,6 +106,8 @@ func _choose_quiz(active: MissionDefinition, choice_id: StringName) -> Array[Str
 		offer_choices = true
 		return [active.hint, active.question]
 	var answer := int(str(choice_id).trim_prefix("answer_"))
+	if answer == active.correct_answer and GameState.energy < GameState.QUIZ_ENERGY_COST:
+		return ["Necesitas %d de energía para completar el desafío. Puedes recuperarla con consumibles." % GameState.QUIZ_ENERGY_COST]
 	var old_affinity := GameState.affinity_for(npc_id)
 	var old_level: int = CharacterProgress.info(GameState.experience)["level"]
 	if GameState.answer_quiz(active.id, npc_id, answer):
@@ -115,8 +117,10 @@ func _choose_quiz(active: MissionDefinition, choice_id: StringName) -> Array[Str
 
 func _completion_lines(active: MissionDefinition, old_affinity: int, old_level: int) -> Array[String]:
 	var lines: Array[String] = active.delivery.duplicate()
-	if active.kind == "quiz" and not active.explanation.is_empty():
-		lines.append(active.explanation)
+	if active.kind == "quiz":
+		lines.append("Actividad completada: -%d energía." % GameState.QUIZ_ENERGY_COST)
+		if not active.explanation.is_empty():
+			lines.append(active.explanation)
 	var gain := GameState.affinity_for(npc_id) - old_affinity
 	if gain > 0:
 		lines.append("Afinidad con %s: +%d (R para consultar)." % [display_name, gain])

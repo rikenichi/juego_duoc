@@ -8,6 +8,10 @@ var inventory := InventoryModel.new()
 var character := CharacterProgress.new()
 var experience: int = 0
 var credits: int = 0
+var energy: int = 100
+var purchases: Dictionary = {}
+var sales: Dictionary = {}
+const QUIZ_ENERGY_COST := 20
 enum Stage { NOT_STARTED, SEARCHING, RETURNING, COMPLETED }
 var definitions: Dictionary = {}
 var stages: Dictionary = {}
@@ -123,12 +127,72 @@ func deliver_item(id: StringName, giver_id: StringName) -> bool:
 	inventory_changed.emit()
 	return true
 
+func max_energy() -> int:
+	return 50 + 10 * character.value("energy")
+
+func owned_normal(id: String) -> int:
+	var count := 0
+	for slot in inventory.snapshot():
+		if not slot.is_empty() and slot["mission_id"] == &"" and str(slot["id"]) == id:
+			count += int(slot["quantity"])
+	return count
+
+func buy_product(id: String) -> String:
+	if not CafeCatalog.PRODUCTS.has(id):
+		return "Producto desconocido."
+	var product: Dictionary = CafeCatalog.PRODUCTS[id]
+	var price: int = product["price"]
+	if price <= 0:
+		return "Este producto no está a la venta."
+	if credits < price:
+		return "Créditos insuficientes."
+	if not inventory.add_normal(StringName(id), product["name"], product["description"], product["icon"]):
+		return "Inventario lleno."
+	credits -= price
+	purchases[id] = int(purchases.get(id, 0)) + 1
+	inventory_changed.emit()
+	progress_changed.emit()
+	return ""
+
+func sell_product(id: String) -> String:
+	if not CafeCatalog.PRODUCTS.has(id):
+		return "Producto no comercializable."
+	var slots := inventory.snapshot()
+	for i in range(slots.size()):
+		var slot: Dictionary = slots[i]
+		if not slot.is_empty() and slot["mission_id"] == &"" and str(slot["id"]) == id:
+			if inventory.discard_normal(i):
+				credits += int(CafeCatalog.PRODUCTS[id]["sell"])
+				sales[id] = int(sales.get(id, 0)) + 1
+				inventory_changed.emit()
+				progress_changed.emit()
+				return ""
+	return "No tienes este objeto para vender."
+
+func consume_supply(index: int) -> String:
+	var slots := inventory.snapshot()
+	if index < 0 or index >= slots.size() or slots[index].is_empty():
+		return "Selecciona un consumible."
+	var slot: Dictionary = slots[index]
+	var id := str(slot["id"])
+	if slot["mission_id"] != &"" or not CafeCatalog.PRODUCTS.has(id) or int(CafeCatalog.PRODUCTS[id]["energy"]) <= 0:
+		return "Este objeto no es consumible."
+	if energy >= max_energy():
+		return "Ya tienes la energía al máximo."
+	if not inventory.discard_normal(index):
+		return "No puedes utilizar este objeto."
+	energy = mini(max_energy(), energy + int(CafeCatalog.PRODUCTS[id]["energy"]))
+	inventory_changed.emit()
+	progress_changed.emit()
+	return ""
+
 func answer_quiz(id: StringName, giver_id: StringName, answer: int) -> bool:
 	if not definitions.has(id) or stage_for(id) != Stage.SEARCHING:
 		return false
 	var definition: MissionDefinition = definitions[id]
-	if definition.kind != "quiz" or definition.giver_id != giver_id or answer != definition.correct_answer:
+	if definition.kind != "quiz" or definition.giver_id != giver_id or answer != definition.correct_answer or energy < QUIZ_ENERGY_COST:
 		return false
+	energy -= QUIZ_ENERGY_COST
 	_finish_mission(id)
 	return true
 
@@ -226,6 +290,8 @@ func discard_supply(index: int) -> bool:
 func invest_attribute(id: String) -> bool:
 	if not character.invest(id, experience):
 		return false
+	if id == "energy":
+		energy = mini(max_energy(), energy + 10)
 	progress_changed.emit()
 	return true
 
@@ -238,6 +304,9 @@ func reset() -> void:
 	experience = 0
 	credits = 0
 	character.reset()
+	energy = max_energy()
+	purchases.clear()
+	sales.clear()
 	mission_changed.emit()
 	inventory_changed.emit()
 	progress_changed.emit()
@@ -255,6 +324,9 @@ func restore_validated(data: Dictionary) -> void:
 	credits = int(data["credits"])
 	inventory.restore_validated(data["inventory"])
 	character.restore_validated(data["attributes"])
+	energy = int(data.get("energy", max_energy()))
+	purchases = data.get("purchases", {}).duplicate(true)
+	sales = data.get("sales", {}).duplicate(true)
 	mission_changed.emit()
 	inventory_changed.emit()
 	progress_changed.emit()

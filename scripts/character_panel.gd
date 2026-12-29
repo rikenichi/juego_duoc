@@ -61,6 +61,7 @@ func refresh() -> void:
 	points.text = "Puntos disponibles: %d" % available
 	points.modulate = Color("#a8e2a4") if available > 0 else Color("#aebdc0")
 	credits.text = "%d créditos" % GameState.credits
+	$Panel/Energy.text = "Energía %d/%d" % [GameState.energy, GameState.max_energy()]
 	for i in range(ids.size()):
 		labels[i].text = ("▶ " if selected == i else "    ") + CharacterProgress.ATTRIBUTE_NAMES[ids[i]]
 		labels[i].modulate = Color("#e4c77b") if selected == i else Color("#f1ead9")

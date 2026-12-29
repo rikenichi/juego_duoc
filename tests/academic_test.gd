@@ -131,7 +131,7 @@ func _ready() -> void:
 	await frames()
 	check(SaveManager.write(campus, path).is_empty(), "Completed quiz saves")
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(saved["version"] == 4 and saved["missions"].size() == 6, "New save format stores six missions")
+	check(saved["version"] == 5 and saved["missions"].size() == 6, "New save format stores six missions")
 	var bad := saved.duplicate(true)
 	bad["missions"]["depuracion"] = GameState.Stage.RETURNING
 	check(not SaveManager.validate(campus, bad).is_empty(), "Impossible quiz stage rejected")
@@ -143,7 +143,7 @@ func _ready() -> void:
 	check(not SaveManager.validate(campus, bad).is_empty(), "Forged secondary without prerequisite rejected even with corrected totals")
 	bad = saved.duplicate(true)
 	bad["missions"].erase("evaluacion")
-	check(not SaveManager.validate(campus, bad).is_empty(), "Missing v4 mission rejected")
+	check(not SaveManager.validate(campus, bad).is_empty(), "Missing current mission rejected")
 	GameState.reset()
 	check(SaveManager.read_and_apply(campus, path).is_empty() and GameState.completed_count() == 6 and GameState.affinity_for(&"martin") == 55, "All completed quizzes persist")
 	DirAccess.remove_absolute(path)

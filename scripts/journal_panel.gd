@@ -19,6 +19,7 @@ func _ready() -> void:
 	items.item_selected.connect(select_index)
 	track.pressed.connect(track_selected)
 	GameState.mission_changed.connect(refresh)
+	GameState.progress_changed.connect(refresh)
 	refresh()
 
 func refresh() -> void:

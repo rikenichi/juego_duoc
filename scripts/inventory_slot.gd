@@ -42,6 +42,19 @@ func _draw() -> void:
 		"pencil":
 			draw_line(Vector2(-9, 7), Vector2(8, -8), Color("#e4b34e"), 5)
 			draw_line(Vector2(6, -6), Vector2(10, -10), Color("#cf7b72"), 5)
+		"coffee":
+			draw_rect(Rect2(-7, -7, 14, 16), Color("#e3d7bd"))
+			draw_rect(Rect2(-6, -5, 12, 4), Color("#734b35"))
+			draw_arc(Vector2(8, 1), 5, -PI / 2, PI / 2, 8, Color("#e3d7bd"), 2)
+		"sandwich":
+			draw_rect(Rect2(-11, -8, 22, 5), Color("#dfb76b"))
+			draw_rect(Rect2(-11, -3, 22, 4), Color("#72945e"))
+			draw_rect(Rect2(-11, 1, 22, 3), Color("#c96954"))
+			draw_rect(Rect2(-11, 4, 22, 5), Color("#dfb76b"))
+		"juice":
+			draw_rect(Rect2(-8, -9, 16, 19), Color("#e4ab59"))
+			draw_rect(Rect2(-5, -3, 10, 8), Color("#f5e1b4"))
+			draw_line(Vector2(2, -9), Vector2(8, -14), Color("#dfe6d8"), 2)
 		"snack":
 			draw_rect(Rect2(-10, -7, 20, 14), Color("#a18bb2"))
 			draw_rect(Rect2(-6, -5, 12, 10), Color("#e9bb70"))

@@ -2,7 +2,7 @@ class_name SaveManager
 extends RefCounted
 
 const PATH := "user://savegame.json"
-const VERSION := 4
+const VERSION := 5
 const LEGACY_MISSIONS := ["cuaderno", "pendrive", "credencial"]
 const MAX_BYTES := 256 * 1024
 
@@ -33,6 +33,7 @@ static func capture(campus: Node) -> Dictionary:
 		"position": [position.x, position.y],
 		"missions": missions, "tracked_mission": str(GameState.tracked_id),
 		"experience": GameState.experience, "credits": GameState.credits,
+		"energy": GameState.energy, "purchases": GameState.purchases.duplicate(true), "sales": GameState.sales.duplicate(true),
 		"attributes": GameState.character.snapshot(), "decisions": decisions,
 		"inventory": GameState.inventory.snapshot(), "collected_supplies": collected
 	}
@@ -130,7 +131,7 @@ static func validate(campus: Node, data: Variant) -> String:
 			return "Hay una decisión para una misión no iniciada."
 	if saved_version >= 3 and saved_decisions.size() != discovered:
 		return "El registro de decisiones no coincide con las misiones."
-	if not _integer(data.get("experience"), expected_xp, expected_xp) or not _integer(data.get("credits"), expected_credits, expected_credits):
+	if not _integer(data.get("experience"), expected_xp, expected_xp) or (saved_version < 5 and not _integer(data.get("credits"), expected_credits, expected_credits)):
 		return "Los totales de recompensas no coinciden con las misiones."
 	if saved_version >= 2:
 		var attributes = data.get("attributes")
@@ -163,6 +164,7 @@ static func validate(campus: Node, data: Variant) -> String:
 	if not slots is Array or slots.size() != InventoryModel.CAPACITY:
 		return "Tamaño de inventario inválido."
 	var quest_items := {}
+	var normal_items := {}
 	for slot in slots:
 		if not slot is Dictionary:
 			return "Espacio de inventario inválido."
@@ -181,6 +183,9 @@ static func validate(campus: Node, data: Variant) -> String:
 			if str(slot["id"]) != str(definition.item_id) or int(slot["quantity"]) != 1:
 				return "Objeto de misión incorrecto."
 			quest_items[quest] = true
+		else:
+			var id := str(slot["id"])
+			normal_items[id] = int(normal_items.get(id, 0)) + int(slot["quantity"])
 	for id in missions:
 		if int(missions[id]) == GameState.Stage.RETURNING and not quest_items.has(id):
 			return "Falta un objeto necesario para completar una misión."
@@ -195,10 +200,38 @@ static func validate(campus: Node, data: Variant) -> String:
 	if not collected is Array or collected.size() > supplies.size():
 		return "Registro de objetos recogidos inválido."
 	var seen := {}
+	var found_items := {}
 	for id in collected:
 		if not _is_text(id, 128) or not supplies.has(str(id)) or seen.has(str(id)):
 			return "Objeto del mapa desconocido o duplicado."
 		seen[str(id)] = true
+		var supply = supplies[str(id)]
+		var item_id := str(supply.item_id)
+		found_items[item_id] = int(found_items.get(item_id, 0)) + int(supply.amount)
+	if saved_version >= 5:
+		var max_energy := 50 + 10 * (CharacterProgress.BASE + int(data["attributes"]["energy"]))
+		if not _integer(data.get("energy"), 0, max_energy):
+			return "Energía guardada inválida."
+		var purchases = data.get("purchases")
+		var sales = data.get("sales")
+		if not purchases is Dictionary or not sales is Dictionary:
+			return "Registro comercial inválido."
+		for id in purchases:
+			if not CafeCatalog.PRODUCTS.has(id) or not _integer(purchases[id], 1, 1000000) or int(CafeCatalog.PRODUCTS[id]["price"]) <= 0:
+				return "Compra guardada inválida."
+		for id in sales:
+			if not CafeCatalog.PRODUCTS.has(id) or not _integer(sales[id], 1, 1000000):
+				return "Venta guardada inválida."
+		for id in CafeCatalog.PRODUCTS:
+			var product: Dictionary = CafeCatalog.PRODUCTS[id]
+			var bought := int(purchases.get(id, 0))
+			var sold := int(sales.get(id, 0))
+			var acquired := bought + int(found_items.get(id, 0))
+			if sold + int(normal_items.get(id, 0)) > acquired:
+				return "Los artículos comerciales no coinciden con las compras y recogidas."
+			expected_credits += sold * int(product["sell"]) - bought * int(product["price"])
+		if expected_credits < 0 or not _integer(data.get("credits"), expected_credits, expected_credits):
+			return "Saldo comercial incompatible."
 	return ""
 
 static func write(campus: Node, path: String = PATH) -> String:
@@ -256,6 +289,10 @@ static func read_and_apply(campus: Node, path: String = PATH) -> String:
 			if int(data["missions"][id]) != GameState.Stage.NOT_STARTED:
 				migrated_decisions[id] = "accept"
 		data["decisions"] = migrated_decisions
+	if int(data["version"]) < 5:
+		data["energy"] = 50 + 10 * (CharacterProgress.BASE + int(data["attributes"]["energy"]))
+		data["purchases"] = {}
+		data["sales"] = {}
 	var collected: Array = data["collected_supplies"]
 	var supplies := _supplies(campus)
 	for id in supplies:

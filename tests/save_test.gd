@@ -68,7 +68,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var saved = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(saved["version"] == 4 and saved["scene"] == "campus", "Versioned JSON structure")
+	check(saved["version"] == 5 and saved["scene"] == "campus", "Versioned JSON structure")
 	check(saved["experience"] == 25 and saved["credits"] == 10, "Saved rewards")
 	check(saved["tracked_mission"] == "credencial", "Saved tracked quest")
 	check(saved["inventory"].size() == 12 and saved["collected_supplies"].size() == 2, "Saved inventory and persistent world pickups")
@@ -164,7 +164,7 @@ func _ready() -> void:
 	write_raw(JSON.stringify(old_save), bad_path)
 	check(SaveManager.read_and_apply(fresh, bad_path).is_empty(), "Version 1 save loads without attributes")
 	check(GameState.experience == 65 and GameState.character.value("intelligence") == 5 and GameState.character.available(65) == 3, "Migration keeps XP and grants all earned points unspent")
-	check(SaveManager.write(fresh, bad_path).is_empty() and JSON.parse_string(FileAccess.get_file_as_string(bad_path))["version"] == 4, "Migrated save writes version 4")
+	check(SaveManager.write(fresh, bad_path).is_empty() and JSON.parse_string(FileAccess.get_file_as_string(bad_path))["version"] == 5, "Migrated save writes version 5")
 	bad = JSON.parse_string(FileAccess.get_file_as_string(path))
 	bad["attributes"]["intelligence"] = 2
 	bad["attributes"]["charisma"] = 2
