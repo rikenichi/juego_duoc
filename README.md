@@ -1,5 +1,21 @@
 # juego_duoc
 
+**Prototipo académico en desarrollo · RPG 2D · Godot / GDScript**
+
+Proyecto de exploración de sistemas de juego, ambientado en un campus estudiantil. Implementa misiones reutilizables, NPC, diálogos con decisiones, inventario, progresión, relaciones, desafíos académicos, economía y persistencia de partidas.
+
+### Resumen técnico
+
+| Componente | Implementación |
+|---|---|
+| Lógica del juego | GDScript, escenas y recursos reutilizables |
+| Estado y persistencia | Guardado JSON, migración de partidas y validación del estado |
+| Interacción | NPC, misiones, diálogos, comercio e inventario |
+| Verificación | Seis suites de pruebas headless documentadas más abajo |
+
+**Estado actual:** v0.10.0; la validación visual de esta versión y la migración formal a Godot 4.8 continúan pendientes. El historial de desarrollo y las instrucciones de ejecución se conservan a continuación.
+
+
 RPG 2D de ambientación estudiantil desarrollado originalmente en Godot 4.3 Standard.
 
 ## Versión del motor y actualización prevista
